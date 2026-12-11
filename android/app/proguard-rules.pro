@@ -16,6 +16,10 @@
 # debugging stack traces.
 #-keepattributes SourceFile,LineNumberTable
 
+# Capacitor Firebase Authentication: the Facebook handler references the
+# compile-only Facebook Login SDK; we only enable the Google provider.
+-dontwarn com.facebook.**
+
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
