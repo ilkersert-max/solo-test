@@ -1,30 +1,54 @@
 /**
- * Cloud account + sync client (Google sign-in, state sync, score submit).
+ * Cloud account + sync client on Firebase (Spark free tier).
  *
- * The backend is the small server in `server/` (see its README for deploy
- * steps). Until VITE_BACKEND_URL + VITE_GOOGLE_WEB_CLIENT_ID are configured
- * this module stays in honest local-only mode and every call is a no-op —
- * the same pattern as the demo ad provider.
+ * - Auth: Google sign-in. Web uses the Firebase JS SDK popup/redirect;
+ *   native uses the Capawesome Firebase Authentication plugin (system
+ *   Google sign-in) bridged into the JS SDK via signInWithCredential.
+ * - Sync: Firestore `users/{uid}/state/main` holds the same blob shape as
+ *   core/sync (savedAt + raw localStorage map), CAS by savedAt compare in a
+ *   transaction.
+ * - Scores: Firestore `users/{uid}/scores` (rules-constrained shape; server
+ *   replay verification can be layered later via a Cloud Function).
  *
- * Web sign-in uses Google Identity Services (id_token). Native uses the
- * Authorization-Code + PKCE flow in the system browser with the
- * com.solotest.game://oauth2redirect deep link, so the client secret only
- * ever lives on the server.
+ * Until the VITE_FIREBASE_* env vars are set this module stays in honest
+ * local-only mode and every call is a no-op (same pattern as demo ads).
+ * Setup steps live in docs/FIREBASE_SETUP.md.
  */
 
-import { App } from '@capacitor/app';
-import { Browser } from '@capacitor/browser';
 import { Capacitor } from '@capacitor/core';
+import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
+import { initializeApp, type FirebaseApp } from 'firebase/app';
+import {
+  GoogleAuthProvider,
+  getAuth,
+  getRedirectResult,
+  signInWithCredential,
+  signInWithPopup,
+  signInWithRedirect,
+  signOut,
+  onAuthStateChanged,
+  type Auth,
+  type User,
+} from 'firebase/auth';
+import {
+  addDoc,
+  collection,
+  doc,
+  getDoc,
+  getFirestore,
+  runTransaction,
+  serverTimestamp,
+  setDoc,
+  type Firestore,
+} from 'firebase/firestore';
 import type { Position } from '../core/board';
+import { DATA_STORAGE_KEYS } from '../core/settings';
 import {
   buildSyncBlob,
-  isTokenExpired,
   parseSyncBlob,
   shouldApplyRemote,
   type SyncBlob,
-  type SyncMeta,
 } from '../core/sync';
-import { DATA_STORAGE_KEYS } from '../core/settings';
 
 export interface CloudUser {
   id: string;
@@ -53,22 +77,34 @@ export class CloudError extends Error {
   }
 }
 
-const SESSION_KEY = 'solo-test-auth-v1';
+const MIRROR_KEY = 'solo-test-auth-v1';
 const META_KEY = 'solo-test-cloud-meta-v1';
-const PKCE_KEY = 'solo-test-pkce-v1';
-const NATIVE_REDIRECT_URI = 'com.solotest.game://oauth2redirect';
+const PENDING_MERGE_KEY = 'solo-test-pending-merge-v1';
 
 const env = (import.meta as any).env as Record<string, string | undefined> | undefined;
-const BACKEND_URL = env?.VITE_BACKEND_URL?.replace(/\/$/, '');
-const GOOGLE_CLIENT_ID = env?.VITE_GOOGLE_WEB_CLIENT_ID;
+const FIREBASE_CONFIG = {
+  apiKey: env?.VITE_FIREBASE_API_KEY ?? '',
+  authDomain: env?.VITE_FIREBASE_AUTH_DOMAIN ?? '',
+  projectId: env?.VITE_FIREBASE_PROJECT_ID ?? '',
+  storageBucket: env?.VITE_FIREBASE_STORAGE_BUCKET ?? '',
+  messagingSenderId: env?.VITE_FIREBASE_MESSAGING_SENDER_ID ?? '',
+  appId: env?.VITE_FIREBASE_APP_ID ?? '',
+};
 
 export function isCloudConfigured(): boolean {
-  return Boolean(BACKEND_URL && GOOGLE_CLIENT_ID);
+  return Boolean(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId && FIREBASE_CONFIG.appId);
 }
 
-interface CloudSession {
-  token: string;
-  user: CloudUser;
+let fbApp: FirebaseApp | null = null;
+let fbAuth: Auth | null = null;
+let fbDb: Firestore | null = null;
+
+function ensureFirebase(): { auth: Auth; db: Firestore } {
+  if (!isCloudConfigured()) throw new CloudError('not_configured');
+  if (!fbApp) fbApp = initializeApp(FIREBASE_CONFIG);
+  if (!fbAuth) fbAuth = getAuth(fbApp);
+  if (!fbDb) fbDb = getFirestore(fbApp);
+  return { auth: fbAuth, db: fbDb };
 }
 
 function readJson<T>(key: string): T | null {
@@ -88,43 +124,41 @@ function writeJson(key: string, value: unknown): void {
   }
 }
 
-function loadSession(): CloudSession | null {
-  return readJson<CloudSession>(SESSION_KEY);
-}
-
-export function getCloudUser(): CloudUser | null {
-  const session = loadSession();
-  if (!session) return null;
-  if (isTokenExpired(session.token)) {
-    clearSession();
-    return null;
-  }
-  return session.user;
-}
-
-function saveSession(session: CloudSession): void {
-  writeJson(SESSION_KEY, session);
-}
-
-function clearSession(): void {
+function removeKey(key: string): void {
   try {
-    localStorage.removeItem(SESSION_KEY);
-    localStorage.removeItem(PKCE_KEY);
-    localStorage.removeItem(META_KEY);
+    localStorage.removeItem(key);
   } catch {
     // Ignore.
   }
 }
 
-export function signOutCloud(): void {
-  clearSession();
+function toCloudUser(user: User): CloudUser {
+  return {
+    id: user.uid,
+    email: user.email ?? undefined,
+    name: user.displayName ?? undefined,
+    picture: user.photoURL ?? undefined,
+  };
 }
 
-function getMeta(): SyncMeta {
-  return readJson<SyncMeta>(META_KEY) ?? { serverVersion: 0, lastSyncedAt: 0 };
+export function getCloudUser(): CloudUser | null {
+  return readJson<CloudUser>(MIRROR_KEY);
 }
 
-function saveMeta(meta: SyncMeta): void {
+interface CloudMeta {
+  baseSavedAt: number;
+  lastSyncedAt: number;
+}
+
+function getMeta(): CloudMeta {
+  const raw = readJson<Partial<CloudMeta>>(META_KEY);
+  return {
+    baseSavedAt: typeof raw?.baseSavedAt === 'number' ? raw.baseSavedAt : 0,
+    lastSyncedAt: typeof raw?.lastSyncedAt === 'number' ? raw.lastSyncedAt : 0,
+  };
+}
+
+function saveMeta(meta: CloudMeta): void {
   writeJson(META_KEY, meta);
 }
 
@@ -141,6 +175,25 @@ export function getCloudStatus(): {
     email: user?.email ?? null,
     lastSyncedAt: getMeta().lastSyncedAt,
   };
+}
+
+let authListenerRegistered = false;
+
+function ensureAuthListener(): void {
+  if (authListenerRegistered || !isCloudConfigured()) return;
+  authListenerRegistered = true;
+  const { auth } = ensureFirebase();
+  onAuthStateChanged(auth, user => {
+    if (user) {
+      writeJson(MIRROR_KEY, toCloudUser(user));
+    } else {
+      removeKey(MIRROR_KEY);
+    }
+  });
+}
+
+function stateRef(db: Firestore, uid: string) {
+  return doc(db, 'users', uid, 'state', 'main');
 }
 
 function readLocalBlob(): SyncBlob {
@@ -167,34 +220,20 @@ function applyBlob(blob: SyncBlob): void {
   }
 }
 
-async function api(path: string, init: RequestInit = {}): Promise<{ status: number; json: any }> {
-  const session = loadSession();
-  const response = await fetch(`${BACKEND_URL}${path}`, {
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(session ? { Authorization: `Bearer ${session.token}` } : {}),
-      ...(init.headers ?? {}),
-    },
-  });
-  const json = await response.json().catch(() => null);
-  return { status: response.status, json };
-}
-
-/** Pull server state. `applied` means local storage was overwritten (reload needed). */
+/** Pull the remote blob. `applied` means local storage changed (reload needed). */
 export async function pullCloudState(): Promise<'applied' | 'current' | 'signed-out' | 'error'> {
-  if (!getCloudUser()) return 'signed-out';
+  if (!isCloudConfigured()) return 'signed-out';
   try {
-    const { status, json } = await api('/sync');
-    if (status === 401) {
-      clearSession();
-      return 'signed-out';
+    const { auth, db } = ensureFirebase();
+    const user = auth.currentUser;
+    if (!user) return 'signed-out';
+    const snap = await getDoc(stateRef(db, user.uid));
+    const remote = snap.exists() ? parseSyncBlob(snap.data()) : null;
+    if (!remote) {
+      saveMeta({ baseSavedAt: 0, lastSyncedAt: getMeta().lastSyncedAt });
+      return 'current';
     }
-    if (status !== 200 || !json) return 'error';
-    const serverVersion = typeof json.version === 'number' ? json.version : 0;
-    saveMeta({ serverVersion, lastSyncedAt: getMeta().lastSyncedAt });
-    const remote = parseSyncBlob(json.data);
-    if (!remote) return 'current';
+    saveMeta({ baseSavedAt: remote.savedAt, lastSyncedAt: getMeta().lastSyncedAt });
     if (shouldApplyRemote(readLocalBlob(), remote)) {
       applyBlob(remote);
       return 'applied';
@@ -206,26 +245,26 @@ export async function pullCloudState(): Promise<'applied' | 'current' | 'signed-
 }
 
 export async function pushCloudState(): Promise<boolean> {
-  if (!getCloudUser()) return false;
+  if (!isCloudConfigured()) return false;
   try {
-    let { status, json } = await api('/sync', {
-      method: 'PUT',
-      body: JSON.stringify({ baseVersion: getMeta().serverVersion, data: readLocalBlob() }),
-    });
-    if (status === 409) {
-      const pulled = await pullCloudState();
-      if (pulled === 'applied') return false; // caller reloads; pushes wait for next launch
-      ({ status, json } = await api('/sync', {
-        method: 'PUT',
-        body: JSON.stringify({ baseVersion: getMeta().serverVersion, data: readLocalBlob() }),
-      }));
-    }
-    if (status === 401) {
-      clearSession();
+    const { auth, db } = ensureFirebase();
+    const user = auth.currentUser;
+    if (!user) return false;
+    const baseSavedAt = getMeta().baseSavedAt;
+    const blob = readLocalBlob();
+    const ref = stateRef(db, user.uid);
+    const conflict = await runTransaction(db, async tx => {
+      const snap = await tx.get(ref);
+      const remoteSavedAt = snap.exists() ? Number(snap.data()?.savedAt ?? 0) : 0;
+      if (remoteSavedAt > baseSavedAt && remoteSavedAt !== blob.savedAt) return true;
+      tx.set(ref, { savedAt: blob.savedAt, storage: blob.storage, updatedAt: serverTimestamp() });
       return false;
+    });
+    if (conflict) {
+      const pulled = await pullCloudState();
+      return pulled !== 'applied';
     }
-    if (status !== 200 || typeof json?.version !== 'number') return false;
-    saveMeta({ serverVersion: json.version, lastSyncedAt: Date.now() });
+    saveMeta({ baseSavedAt: blob.savedAt, lastSyncedAt: Date.now() });
     return true;
   } catch {
     return false;
@@ -245,7 +284,16 @@ export function scheduleCloudPush(): void {
 
 let hooksInstalled = false;
 
-/** On launch: pull (and reload when remote is newer). Also push on hide/unload. */
+async function finishMerge(): Promise<void> {
+  const pulled = await pullCloudState().catch(() => 'error' as const);
+  if (pulled === 'applied') {
+    window.location.reload();
+  } else if (pulled === 'current') {
+    void pushCloudState();
+  }
+}
+
+/** On launch: mirror auth state, complete redirects, pull (reload when applied). */
 export async function initCloudSync(): Promise<void> {
   if (!hooksInstalled) {
     hooksInstalled = true;
@@ -256,195 +304,121 @@ export async function initCloudSync(): Promise<void> {
       if (isCloudConfigured() && getCloudUser()) void pushCloudState();
     });
   }
-  if (!isCloudConfigured() || !getCloudUser()) return;
-  const pulled = await pullCloudState().catch(() => 'error' as const);
-  if (pulled === 'applied') window.location.reload();
+  if (!isCloudConfigured()) return;
+  ensureAuthListener();
+  const { auth } = ensureFirebase();
+  if (!Capacitor.isNativePlatform()) {
+    await getRedirectResult(auth).catch(() => null);
+  }
+  if (!auth.currentUser) return;
+  const pending = readJson<{ pending: boolean }>(PENDING_MERGE_KEY)?.pending;
+  removeKey(PENDING_MERGE_KEY);
+  if (pending || !getMeta().lastSyncedAt) {
+    await finishMerge();
+  } else {
+    const pulled = await pullCloudState().catch(() => 'error' as const);
+    if (pulled === 'applied') window.location.reload();
+  }
+}
+
+export function signOutCloud(): void {
+  removeKey(MIRROR_KEY);
+  removeKey(META_KEY);
+  removeKey(PENDING_MERGE_KEY);
+  if (!isCloudConfigured()) return;
+  const { auth } = ensureFirebase();
+  void signOut(auth).catch(() => undefined);
+  if (Capacitor.isNativePlatform()) {
+    void FirebaseAuthentication.signOut().catch(() => undefined);
+  }
 }
 
 export async function submitCloudScore(payload: CloudScorePayload): Promise<void> {
-  if (!isCloudConfigured() || !getCloudUser()) return;
+  if (!isCloudConfigured()) return;
   try {
-    await api('/scores', { method: 'POST', body: JSON.stringify(payload) });
+    const { auth, db } = ensureFirebase();
+    const user = auth.currentUser;
+    if (!user) return;
+    await addDoc(collection(db, 'users', user.uid, 'scores'), {
+      mode: payload.mode,
+      chapter: payload.chapter,
+      date: payload.date,
+      score: Math.floor(payload.score),
+      movesCount: payload.moves.length,
+      moves: payload.moves.map(m => [
+        m.from.x,
+        m.from.y,
+        m.jumpOver.x,
+        m.jumpOver.y,
+        m.to.x,
+        m.to.y,
+      ]),
+      jokerEvents: payload.jokerEvents,
+      chaosSeen: payload.chaosSeen,
+      solutionWatched: payload.solutionWatched,
+      createdAt: serverTimestamp(),
+    });
   } catch {
-    // Best-effort: local leaderboard remains the source of truth offline.
+    // Best-effort: the local leaderboard remains the source of truth offline.
   }
 }
 
-async function exchangeIdToken(idToken: string): Promise<CloudUser> {
-  const { status, json } = await api('/auth/google', {
-    method: 'POST',
-    body: JSON.stringify({ idToken }),
-  });
-  if (status !== 200 || !json?.token || !json?.user) {
-    throw new CloudError(status === 401 ? 'failed' : 'network', `auth failed (${status})`);
+async function publishProfile(user: User): Promise<void> {
+  try {
+    const { db } = ensureFirebase();
+    const displayName = user.displayName ?? user.email?.split('@')[0] ?? 'Oyuncu';
+    await setDoc(
+      doc(db, 'users', user.uid),
+      { displayName, updatedAt: serverTimestamp() },
+      { merge: true }
+    );
+  } catch {
+    // Profile publication is best-effort.
   }
-  saveSession({ token: json.token, user: json.user as CloudUser });
-  return json.user as CloudUser;
 }
 
-async function exchangeCode(code: string, codeVerifier: string, redirectUri: string): Promise<CloudUser> {
-  const { status, json } = await api('/auth/google-code', {
-    method: 'POST',
-    body: JSON.stringify({ code, codeVerifier, redirectUri }),
-  });
-  if (status !== 200 || !json?.token || !json?.user) {
-    throw new CloudError(status === 401 ? 'failed' : 'network', `code exchange failed (${status})`);
-  }
-  saveSession({ token: json.token, user: json.user as CloudUser });
-  return json.user as CloudUser;
+async function signInNativeGoogle(): Promise<User> {
+  const result = await FirebaseAuthentication.signInWithGoogle();
+  const idToken = result.credential?.idToken;
+  if (!result.user || !idToken) throw new CloudError('failed', 'native sign-in returned no credential');
+  const { auth } = ensureFirebase();
+  const credential = GoogleAuthProvider.credential(idToken);
+  const signed = await signInWithCredential(auth, credential);
+  return signed.user;
 }
 
-function loadGisScript(): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const w = window as any;
-    if (w.google?.accounts?.id) {
-      resolve();
-      return;
+async function signInWebGoogle(): Promise<User> {
+  const { auth } = ensureFirebase();
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  try {
+    const result = await signInWithPopup(auth, provider);
+    return result.user;
+  } catch (error: any) {
+    const code = String(error?.code ?? '');
+    if (code.includes('popup-blocked') || code.includes('cancelled-popup-request') || code.includes('popup-closed-by-user')) {
+      writeJson(PENDING_MERGE_KEY, { pending: true });
+      await signInWithRedirect(auth, provider);
+      throw new CloudError('cancelled', 'redirecting to Google sign-in');
     }
-    const script = document.createElement('script');
-    script.src = 'https://accounts.google.com/gsi/client';
-    script.async = true;
-    script.onload = () => resolve();
-    script.onerror = () => reject(new CloudError('network', 'GIS load failed'));
-    document.head.appendChild(script);
-  });
-}
-
-async function signInWeb(): Promise<CloudUser> {
-  await loadGisScript();
-  const google = (window as any).google;
-  return new Promise<CloudUser>((resolve, reject) => {
-    let settled = false;
-    const finish = (user: CloudUser) => {
-      if (!settled) {
-        settled = true;
-        resolve(user);
-      }
-    };
-    const fail = (error: CloudError) => {
-      if (!settled) {
-        settled = true;
-        reject(error);
-      }
-    };
-    google.accounts.id.initialize({
-      client_id: GOOGLE_CLIENT_ID,
-      callback: (response: { credential?: string }) => {
-        if (!response.credential) {
-          fail(new CloudError('failed'));
-          return;
-        }
-        exchangeIdToken(response.credential).then(finish, () => fail(new CloudError('failed')));
-      },
-    });
-    google.accounts.id.prompt((notification: any) => {
-      if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
-        // One-tap moment unavailable: render a real Google button overlay.
-        const host = document.createElement('div');
-        host.style.cssText =
-          'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(3,5,12,0.72);z-index:90;';
-        host.addEventListener('click', event => {
-          if (event.target === host) {
-            host.remove();
-            fail(new CloudError('cancelled'));
-          }
-        });
-        document.body.appendChild(host);
-        google.accounts.id.renderButton(host, { theme: 'filled_blue', size: 'large', text: 'signin_with' });
-        window.setTimeout(() => {
-          if (!settled) {
-            host.remove();
-            fail(new CloudError('cancelled'));
-          }
-        }, 120_000);
-      }
-    });
-  });
-}
-
-function base64Url(bytes: Uint8Array): string {
-  let binary = '';
-  for (const b of bytes) binary += String.fromCharCode(b);
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
-}
-
-function randomToken(byteLength: number): string {
-  const bytes = new Uint8Array(byteLength);
-  crypto.getRandomValues(bytes);
-  return base64Url(bytes);
-}
-
-async function signInNative(): Promise<CloudUser> {
-  const verifier = randomToken(32);
-  const state = randomToken(16);
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
-  const challenge = base64Url(new Uint8Array(digest));
-  writeJson(PKCE_KEY, { verifier, state });
-
-  const authUrl =
-    'https://accounts.google.com/o/oauth2/v2/auth?' +
-    new URLSearchParams({
-      client_id: GOOGLE_CLIENT_ID ?? '',
-      redirect_uri: NATIVE_REDIRECT_URI,
-      response_type: 'code',
-      scope: 'openid email profile',
-      code_challenge: challenge,
-      code_challenge_method: 'S256',
-      state,
-      access_type: 'offline',
-      prompt: 'select_account',
-    }).toString();
-
-  return new Promise<CloudUser>((resolve, reject) => {
-    let listener: { remove: () => Promise<void> } | null = null;
-    let settled = false;
-    const done = (fn: () => void) => {
-      if (settled) return;
-      settled = true;
-      window.clearTimeout(timer);
-      void listener?.remove().catch(() => undefined);
-      try {
-        localStorage.removeItem(PKCE_KEY);
-      } catch {
-        // Ignore.
-      }
-      fn();
-    };
-    const timer = window.setTimeout(() => done(() => reject(new CloudError('cancelled'))), 300_000);
-    void App.addListener('appUrlOpen', async ({ url }) => {
-      try {
-        const parsed = new URL(url);
-        const code = parsed.searchParams.get('code');
-        const returnedState = parsed.searchParams.get('state');
-        const error = parsed.searchParams.get('error');
-        await Browser.close().catch(() => undefined);
-        if (error || !code || returnedState !== state) {
-          done(() => reject(new CloudError(error ? 'failed' : 'cancelled')));
-          return;
-        }
-        const user = await exchangeCode(code, verifier, NATIVE_REDIRECT_URI);
-        done(() => resolve(user));
-      } catch {
-        done(() => reject(new CloudError('failed')));
-      }
-    }).then(handle => {
-      listener = handle;
-    });
-    void Browser.open({ url: authUrl, windowName: '_blank' }).catch(() => {
-      done(() => reject(new CloudError('failed')));
-    });
-  });
+    throw error;
+  }
 }
 
 export async function signInWithGoogle(): Promise<CloudUser> {
   if (!isCloudConfigured()) throw new CloudError('not_configured');
-  const user = Capacitor.isNativePlatform() ? await signInNative() : await signInWeb();
-  // First merge: pull remote (may apply + reload), otherwise push local progress up.
-  const pulled = await pullCloudState().catch(() => 'error' as const);
-  if (pulled === 'applied') {
-    window.setTimeout(() => window.location.reload(), 700);
-  } else if (pulled === 'current') {
-    void pushCloudState();
+  ensureAuthListener();
+  let user: User;
+  try {
+    user = Capacitor.isNativePlatform() ? await signInNativeGoogle() : await signInWebGoogle();
+  } catch (error) {
+    if (error instanceof CloudError) throw error;
+    const code = String((error as any)?.code ?? '');
+    if (code.includes('cancelled') || code.includes('canceled')) throw new CloudError('cancelled');
+    throw new CloudError('failed');
   }
-  return user;
+  writeJson(MIRROR_KEY, toCloudUser(user));
+  await publishProfile(user);
+  await finishMerge();
+  return toCloudUser(user);
 }

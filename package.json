@@ -15,11 +15,13 @@
     "icons": "node scripts/make-icons.mjs"
   },
   "dependencies": {
+    "@capacitor-firebase/authentication": "^8.7.0",
     "@capacitor/android": "^8.0.0",
     "@capacitor/app": "^8.0.0",
     "@capacitor/browser": "^8.0.0",
     "@capacitor/core": "^8.0.0",
     "@capacitor/local-notifications": "^8.0.0",
+    "firebase": "^12.19.0",
     "pixi.js": "^8.6.2"
   },
   "devDependencies": {

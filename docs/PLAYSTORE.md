@@ -70,6 +70,10 @@ skoru hesaplar; `claimedScore` ile uyuşmazsa kayıt reddedilir. Kaos rastgeleli
 
 ### Faz 2 durumu (uygulandı, v1)
 
+Seçilen sıfır-maliyet hattı: dosyalar **GitHub Pages**, veritabanı/giriş
+**Firebase (Spark)** — bkz. `docs/FIREBASE_SETUP.md`. Aşağıdaki kendi
+sunucusu tasarımı alternatif olarak repoda durur (`server/`), şu an kullanılmıyor.
+
 - [x] Backend: `server/` — Node + SQLite, bağımlılıklar minimal
   (google-auth-library, jose). Uçlar: `/auth/google`, `/auth/google-code`,
   `/sync` (CAS), `/scores` (replay doğrulama), `/leaderboard`, `/health`.

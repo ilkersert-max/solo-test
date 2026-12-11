@@ -1,0 +1,41 @@
+rules_version = '2';
+
+// Solo Test — zero-cost Firebase (Spark) rules.
+// Layout:
+//   users/{uid}              profile (displayName only; readable by signed-in users for the leaderboard)
+//   users/{uid}/state/main   private sync blob { savedAt, storage }
+//   users/{uid}/scores/{id}  score submissions (readable by signed-in users, immutable)
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['displayName', 'updatedAt']);
+      allow delete: if false;
+
+      match /state/{docId} {
+        allow read, write: if isOwner(uid);
+      }
+
+      match /scores/{scoreId} {
+        allow read: if signedIn();
+        allow create: if isOwner(uid)
+          && request.resource.data.mode in ['chapter', 'daily']
+          && request.resource.data.score is int
+          && request.resource.data.score >= 0
+          && request.resource.data.score <= 1000000
+          && request.resource.data.moves is list
+          && request.resource.data.moves.size() <= 500
+          && request.resource.data.movesCount == request.resource.data.moves.size();
+        allow update, delete: if false;
+      }
+    }
+  }
+}
