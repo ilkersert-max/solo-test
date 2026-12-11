@@ -1,0 +1,17 @@
+Solo Test is the modern take on classic peg solitaire (Brainvita, Solo Noble, Marble Solitaire, Hi-Q): jump pegs over their neighbours into empty holes, one by one, and finish at or under the target count.
+
+All 7 seasons and 84 chapters are verified solvable by the built-in solver — every board is fair and balanced.
+
+WHAT MAKES IT SPECIAL
+• 9 jokers: bomb, rocket, magnet, portal, sweep, combo and more. Aim them right on the board; an interactive guide shows how each one works the first time.
+• Chaos mode: the jokes are mechanical, not just cosmetic — floods really slide pegs, quakes shift the board, and a shield fizzles a bad joke before it lands.
+• A fresh daily scenario every day, plus daily and weekly missions; streak freezes protect your run on days you miss.
+• Stuck? Take a hint, or press Watch Solution and let the solver play it out — then take over from there.
+• Neon, Marble and Wood board themes; procedural music (four styles), sound effects and haptics.
+• Colour is never the only signal: pegs and holes also differ in shape and brightness, and every joker carries a text label next to its icon — friendly for colour-vision deficiency.
+• A portrait-first layout on phones that adapts to landscape on tablets and desktop; also playable in the browser.
+
+NO ACCOUNT, NO DATA, NO INTERRUPTIONS
+Your progress stays on your device; there is no sign-up and no data is collected or sent anywhere. The game works fully offline with no forced interstitial ads breaking your flow.
+
+Turkish and English interface. Rediscover the classic solo test with jokers, jokes and daily challenges!

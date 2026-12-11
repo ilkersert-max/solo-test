@@ -1,0 +1,186 @@
+import { expect, test, type Page } from '@playwright/test';
+import { dbg, loadGame, seedSave, ui, waitCountdownDone, clickOverlay } from './helpers';
+
+test.beforeEach(async ({ page }) => {
+  await seedSave(page);
+});
+
+test('menu loads without console errors', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  page.on('console', m => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  await loadGame(page);
+  await expect.poll(() => page.title()).toContain('Solo Test');
+  const labels = await page.evaluate(() => (window as any).__ui().overlay.filter((o: any) => o.label).map((o: any) => o.label));
+  expect(labels.some((l: string) => l.includes('OYNA'))).toBe(true);
+  expect(labels.some((l: string) => l.includes('Görevler'))).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test.describe('phone landscape veil', () => {
+  // The veil is phone-only (short height + phone width + coarse pointer), so
+  // it must be exercised under a real mobile profile, not a desktop window.
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 844, height: 390 } });
+
+  test('phone landscape shows the rotate-to-portrait veil until dismissed', async ({ page }) => {
+    await loadGame(page);
+    await expect(page.locator('#rotate-hint')).toBeVisible();
+    await page.click('#rotate-anyway');
+    await expect(page.locator('#rotate-hint')).toBeHidden();
+  });
+});
+
+/** Poll until every interactive/text overlay element lies inside a
+ *  width×height screen. Pure Graphics decoration (e.g. the menu's oversized
+ *  halo circles) is allowed to bleed off-screen by design. */
+async function expectOverlayOnScreen(page: Page, width: number, height: number): Promise<void> {
+  await expect
+    .poll(
+      async () => {
+        const u = await ui(page);
+        const content = u.overlay.filter((o: any) => o.label !== null || o.text !== null);
+        return (
+          content.length > 0 &&
+          content.every(
+            (o: any) => o.x >= -1 && o.y >= -1 && o.x + o.width <= width + 1 && o.y + o.height <= height + 1
+          )
+        );
+      },
+      { timeout: 10_000 }
+    )
+    .toBe(true);
+}
+
+/** Resize to a short phone-landscape viewport and wait for the rAF layout to settle. */
+async function resizeToPhoneLandscape(page: Page): Promise<void> {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect.poll(async () => (await dbg(page)).screen.height).toBe(390);
+  await expectOverlayOnScreen(page, 844, 390);
+}
+
+test('short phone landscape keeps settings controls on screen', async ({ page }) => {
+  await loadGame(page);
+  await resizeToPhoneLandscape(page);
+  expect(await clickOverlay(page, 'Ayarlar')).toBe(true);
+  await expect.poll(async () => (await dbg(page)).overlay).toBe('settings');
+  await expectOverlayOnScreen(page, 844, 390);
+});
+
+test('settings theme row cycles the board theme', async ({ page }) => {
+  await loadGame(page);
+  expect(await clickOverlay(page, 'Ayarlar')).toBe(true);
+  await expect.poll(async () => (await dbg(page)).overlay).toBe('settings');
+  expect((await ui(page)).feedback.boardTheme).toBe('neon');
+  expect(await clickOverlay(page, 'Neon')).toBe(true);
+  await expect.poll(async () => (await ui(page)).feedback.boardTheme).toBe('marble');
+});
+
+test('settings shows the cloud row in local mode while unconfigured', async ({ page }) => {
+  await loadGame(page);
+  expect(await clickOverlay(page, 'Ayarlar')).toBe(true);
+  await expect.poll(async () => (await dbg(page)).overlay).toBe('settings');
+  const labels = (await ui(page)).overlay.filter((o: any) => o.label).map((o: any) => o.label);
+  expect(labels.some((l: string) => l === 'Yerel Mod')).toBe(true);
+  expect((await ui(page)).feedback.cloud.configured).toBe(false);
+  expect((await ui(page)).feedback.cloud.signedIn).toBe(false);
+});
+
+test('phone portrait HUD texts do not overlap the icon row', async ({ page }) => {
+  await loadGame(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(async () => (await dbg(page)).screen.height).toBe(844);
+  // Let the rAF layout settle at phone size, then launch chapter 1.
+  await expect
+    .poll(async () => {
+      const u = await ui(page);
+      return u.hudTexts.chapter.y + u.hudTexts.chapter.height <= u.menu.y + 1;
+    })
+    .toBe(true);
+  expect(await clickOverlay(page, 'OYNA')).toBe(true);
+  await waitCountdownDone(page);
+  const u = await ui(page);
+  const overlaps = (a: any, b: any) =>
+    a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+  for (const key of ['chapter', 'season', 'info', 'coin', 'target'] as const) {
+    expect(overlaps(u.hudTexts[key], u.menu), `${key} vs menu button`).toBe(false);
+    expect(overlaps(u.hudTexts[key], u.solution), `${key} vs solution button`).toBe(false);
+  }
+});
+
+test('plate texture is a full rounded square', async ({ page }) => {
+  await loadGame(page);
+  const samples = await page.evaluate(async () => {
+    const url = performance
+      .getEntriesByType('resource')
+      .map(e => e.name)
+      .find(n => n.includes('visuals'));
+    const mod = (await import(url!)) as any;
+    const canvas = mod.visuals.plate.source.resource as HTMLCanvasElement;
+    const ctx = canvas.getContext('2d')!;
+    const alpha = (fx: number, fy: number) =>
+      ctx.getImageData(Math.floor(fx * canvas.width), Math.floor(fy * canvas.height), 1, 1).data[3];
+    return {
+      tl: alpha(0.12, 0.12),
+      tr: alpha(0.88, 0.12),
+      bl: alpha(0.12, 0.88),
+      br: alpha(0.88, 0.88),
+      right: alpha(0.95, 0.5),
+      bottom: alpha(0.5, 0.95),
+    };
+  });
+  for (const [name, a] of Object.entries(samples)) expect(a, name).toBeGreaterThan(128);
+});
+
+test('short phone landscape keeps daily freeze controls clear of the record line', async ({ page }) => {
+  await loadGame(page);
+  await resizeToPhoneLandscape(page);
+  expect(await clickOverlay(page, 'Günün')).toBe(true);
+  await expect.poll(async () => (await dbg(page)).overlay).toBe('daily');
+  await expectOverlayOnScreen(page, 844, 390);
+  const u = await ui(page);
+  const record = u.overlay.find((o: any) => o.text && o.text.includes('Seri:'));
+  const freezeMsg = u.overlay.find((o: any) => o.text === '');
+  const freezeButton = u.overlay.find((o: any) => o.label && o.label.includes('Seri Koruma'));
+  expect(record, 'daily record line').toBeTruthy();
+  expect(freezeMsg, 'freeze message line').toBeTruthy();
+  expect(freezeButton, 'freeze button').toBeTruthy();
+  expect(freezeMsg.y).toBeGreaterThanOrEqual(record.y + record.height - 1);
+  expect(freezeButton.y).toBeGreaterThanOrEqual(record.y + record.height);
+});
+
+test('short phone landscape keeps shop controls on screen', async ({ page }) => {
+  await loadGame(page);
+  await resizeToPhoneLandscape(page);
+  expect(await clickOverlay(page, 'Market')).toBe(true);
+  await expect.poll(async () => (await dbg(page)).overlay).toBe('shop');
+  await expectOverlayOnScreen(page, 844, 390);
+});
+
+test('tablet landscape 1280x800 plays without the phone veil', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await loadGame(page);
+  await expect(page.locator('#rotate-hint')).toBeHidden();
+  expect(await clickOverlay(page, 'OYNA')).toBe(true);
+  await waitCountdownDone(page);
+  const d = await dbg(page);
+  expect(d.overlay).toBe('none');
+  expect(d.pegs).toBe(32);
+  const rect = await page.evaluate(() => {
+    const r = document.querySelector('canvas')!.getBoundingClientRect();
+    return { width: Math.round(r.width), height: Math.round(r.height) };
+  });
+  expect(rect).toEqual({ width: 1280, height: 800 });
+});
+
+test('launching chapter 1 shows countdown, then target HUD and 32 pegs', async ({ page }) => {
+  await loadGame(page);
+  expect(await clickOverlay(page, 'OYNA')).toBe(true);
+  await waitCountdownDone(page);
+  const d = await dbg(page);
+  expect(d.overlay).toBe('none');
+  expect(d.pegs).toBe(32);
+  const u = await ui(page);
+  expect(u.feedback.hudInfoFull).toContain('Hedef ≤5');
+});

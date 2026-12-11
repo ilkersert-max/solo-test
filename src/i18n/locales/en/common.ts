@@ -1,0 +1,21 @@
+/** Shared English strings (buttons, HUD words reused across domains). */
+export const enCommon: Record<string, string> = {
+  'common.coin': 'coins',
+  'common.coins': 'coins',
+  'common.stars': 'stars',
+  'common.chapter': 'Chapter',
+  'common.goal': 'Goal',
+  'common.score': 'Score',
+  'common.level': 'Level',
+  'common.close': 'Close',
+  'common.cancel': 'Cancel',
+  'common.save': 'Save',
+  'common.play': 'PLAY',
+  'common.menu': 'Menu',
+  'common.map': 'Map',
+  'common.shop': 'Shop',
+  'common.retry': 'Retry',
+  'common.next': 'Next',
+  'common.on': 'On',
+  'common.off': 'Off',
+};

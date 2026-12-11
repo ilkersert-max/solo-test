@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Solo Test: Şaka Sezonu</title>
+  <meta name="description" content="Klasik peg solitaire tahtası, jokerler, bölüm haritası, günlük ödül ve kaos modu. Telefon, tablet ve masaüstünde oynanır.">
+  <meta name="theme-color" content="#0d1124">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Solo Test">
+
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --sat: env(safe-area-inset-top, 0px);
+      --sar: env(safe-area-inset-right, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+      --sal: env(safe-area-inset-left, 0px);
+      --bg: #0d1124;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+    }
+
+    body {
+      overflow: hidden;
+      background: var(--bg);
+      font-family: 'Roboto', system-ui, -apple-system, sans-serif;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      overscroll-behavior: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    #game-canvas {
+      position: absolute;
+      inset: 0;
+    }
+
+    #game-canvas canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      touch-action: none;
+      outline: none;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .name-dialog {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+      background: radial-gradient(circle at 50% 30%, rgba(32, 52, 96, 0.55), rgba(4, 7, 16, 0.92));
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+
+    .name-dialog[hidden] {
+      display: none;
+    }
+
+    .name-card {
+      width: min(92vw, 380px);
+      padding: 26px 24px 22px;
+      border-radius: 20px;
+      background: linear-gradient(165deg, #182444 0%, #0e162c 70%, #0b1224 100%);
+      border: 1.5px solid rgba(126, 249, 228, 0.35);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      color: #f4f7ff;
+    }
+
+    .name-kicker {
+      font-family: 'Orbitron', Arial, sans-serif;
+      font-size: 11px;
+      letter-spacing: 4px;
+      color: #7ef9e4;
+      text-align: center;
+      margin-bottom: 8px;
+    }
+
+    .name-card h2 {
+      font-family: 'Orbitron', Arial, sans-serif;
+      font-size: 22px;
+      text-align: center;
+      margin-bottom: 6px;
+      color: #ffd166;
+    }
+
+    .name-hint {
+      font-size: 13px;
+      line-height: 1.4;
+      text-align: center;
+      color: #aeb8d0;
+      margin-bottom: 18px;
+    }
+
+    #name-input {
+      width: 100%;
+      padding: 13px 14px;
+      font-size: 17px;
+      font-family: 'Roboto', system-ui, sans-serif;
+      color: #ffffff;
+      background: rgba(7, 12, 25, 0.85);
+      border: 1.5px solid #3d5a8a;
+      border-radius: 12px;
+      outline: none;
+      text-align: center;
+      letter-spacing: 0.5px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    #name-input:focus {
+      border-color: #7ef9e4;
+      box-shadow: 0 0 0 3px rgba(126, 249, 228, 0.16);
+    }
+
+    #name-input::placeholder {
+      color: #6f7c98;
+    }
+
+    .name-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .name-btn {
+      flex: 1;
+      min-height: 46px;
+      border-radius: 12px;
+      border: 1.5px solid #5574b8;
+      background: #1c2544;
+      color: #f4f7ff;
+      font-size: 15px;
+      font-weight: 700;
+      font-family: 'Roboto', system-ui, sans-serif;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+      touch-action: manipulation;
+    }
+
+    .name-btn:active {
+      transform: translateY(1px);
+    }
+
+    .name-btn.primary {
+      background: linear-gradient(180deg, #2c8c82, #1c5e63);
+      border-color: #7ef9e4;
+      box-shadow: 0 8px 22px rgba(56, 189, 248, 0.22);
+    }
+
+    .name-btn.ghost {
+      flex: 0.75;
+      background: rgba(28, 37, 68, 0.6);
+    }
+
+    @media (max-width: 360px) {
+      .name-card { padding: 22px 18px 18px; }
+      .name-card h2 { font-size: 19px; }
+    }
+
+    /* Portrait-first hint: phone landscape (short screens) gets a rotate veil.
+       Tablets/desktop landscape are tall enough to be unaffected. */
+    #rotate-hint {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 24px;
+      text-align: center;
+      background: radial-gradient(circle at 50% 30%, rgba(32, 52, 96, 0.97), rgba(4, 7, 16, 0.98));
+      color: #f4f7ff;
+    }
+    #rotate-hint .rotate-icon {
+      font-size: 54px;
+      display: inline-block;
+      transform: rotate(90deg);
+      animation: rotate-wiggle 1.6s ease-in-out infinite;
+    }
+    @keyframes rotate-wiggle {
+      0%, 100% { transform: rotate(90deg); }
+      50% { transform: rotate(0deg); }
+    }
+    #rotate-hint h2 { color: #ffd166; font-size: 20px; }
+    #rotate-hint p { max-width: 420px; line-height: 1.5; color: #aeb8d0; }
+    #rotate-anyway {
+      min-height: 46px;
+      padding: 10px 22px;
+      border-radius: 12px;
+      border: 1.5px solid #5574b8;
+      background: #1c2544;
+      color: #f4f7ff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    /* Phone landscape only: short height AND phone width AND a coarse
+       (touch) pointer. Wide/tall landscape (tablet, desktop window) and
+       fine-pointer windows never get veiled. */
+    @media (orientation: landscape) and (max-height: 540px) and (max-width: 960px) and (pointer: coarse) {
+      #rotate-hint { display: flex; }
+    }
+    .rotate-dismissed #rotate-hint { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="game-container">
+    <div id="game-canvas"></div>
+  </div>
+  <div id="a11y-status" class="sr-only" role="status" aria-live="polite"></div>
+
+  <div id="name-dialog" class="name-dialog" hidden>
+    <form id="name-form" class="name-card" autocomplete="off" novalidate>
+      <p class="name-kicker">SOLO TEST</p>
+      <h2 id="name-title">Oyuncu adın</h2>
+      <p id="name-hint" class="name-hint">Enler tablosunda bu ad görünecek.</p>
+      <label class="sr-only" for="name-input">Oyuncu adı</label>
+      <input id="name-input" name="name" type="text" maxlength="16" placeholder="Adını yaz" />
+      <div class="name-actions">
+        <button type="button" id="name-cancel" class="name-btn ghost">Vazgeç</button>
+        <button type="submit" id="name-save" class="name-btn primary">Kaydet</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="rotate-hint" role="dialog" aria-modal="true">
+    <span class="rotate-icon" aria-hidden="true">📱</span>
+    <h2 id="rotate-title">Telefonu dikey tut</h2>
+    <p id="rotate-text">Solo Test en iyi dikey ekranda oynanır. Devam etmek için telefonu çevirin.</p>
+    <button type="button" id="rotate-anyway">Yine de oyna</button>
+  </div>
+  <script>
+    (function () {
+      var en = false;
+      try { en = localStorage.getItem('solo-test-locale-v1') === 'en'; } catch (e) {}
+      if (en) {
+        document.getElementById('rotate-title').textContent = 'Hold your phone upright';
+        document.getElementById('rotate-text').textContent = 'Solo Test plays best in portrait. Rotate your device to continue.';
+        document.getElementById('rotate-anyway').textContent = 'Play anyway';
+      }
+      var dismissed = false;
+      try { dismissed = sessionStorage.getItem('solo-test-rotate-dismissed') === '1'; } catch (e) {}
+      if (dismissed) document.documentElement.classList.add('rotate-dismissed');
+      document.getElementById('rotate-anyway').addEventListener('click', function () {
+        document.documentElement.classList.add('rotate-dismissed');
+        try { sessionStorage.setItem('solo-test-rotate-dismissed', '1'); } catch (e) {}
+      });
+    })();
+  </script>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

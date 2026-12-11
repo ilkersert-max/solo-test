@@ -1,0 +1,26 @@
+node_modules/
+dist/
+playwright-report/
+test-results/
+*.local
+# Android signing secrets & build outputs
+android/keystore.properties
+android/*.jks
+android/local.properties
+android/app/build/
+android/build/
+android/.gradle/
+android/capacitor-cordova-android-plugins/build/
+*.aab
+*.apk
+dist-itch/
+# Server runtime + secrets
+server/node_modules/
+server/data.db
+server/.env
+.env
+.env.*
+!.env.example
+!server/.env.example
+# Firebase native config drop-in (contains project identifiers)
+android/app/google-services.json

@@ -1,0 +1,21 @@
+/** Shared Turkish strings (buttons, HUD words reused across domains). */
+export const trCommon: Record<string, string> = {
+  'common.coin': 'coin',
+  'common.coins': 'coin',
+  'common.stars': 'yıldız',
+  'common.chapter': 'Bölüm',
+  'common.goal': 'Hedef',
+  'common.score': 'Skor',
+  'common.level': 'Seviye',
+  'common.close': 'Kapat',
+  'common.cancel': 'Vazgeç',
+  'common.save': 'Kaydet',
+  'common.play': 'OYNA',
+  'common.menu': 'Menü',
+  'common.map': 'Harita',
+  'common.shop': 'Market',
+  'common.retry': 'Tekrar',
+  'common.next': 'Sonraki',
+  'common.on': 'Açık',
+  'common.off': 'Kapalı',
+};
