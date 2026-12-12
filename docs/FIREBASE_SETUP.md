@@ -63,3 +63,32 @@ build adımında otomatik okur).
 | `users/{uid}/scores/{id}` | Skor gönderimi (hamleler dahil) | Giriş yapmış herkes (değiştirilemez) |
 
 Spark ücretsiz kotaları (Firestore okuma/yazma + Auth) bu oyunun ölçeğinde fazlasıyla yeterlidir.
+
+## Sıkılaştırma (hardening)
+
+Kod tarafı hazır; konsol tarafında şunlar yapılır:
+
+### App Check (bot/abuse koruması)
+
+1. **Web (reCAPTCHA v3):** [google.com/recaptcha/admin](https://www.google.com/recaptcha/admin) →
+   yeni v3 sitesi oluştur, alan adları: `ilkersert-max.github.io`, `localhost`.
+   Site anahtarını `.env`'e `VITE_FIREBASE_RECAPTCHA_SITE_KEY` olarak girin
+   (ve GitHub repo Variables'a da aynı isimle ekleyin).
+2. **Android (Play Integrity):** Google Cloud Console'da bu proje için
+   **Play Integrity API**'yi etkinleştirin.
+3. Firebase console → **App Check** → **Apps**: Web uygulaması için reCAPTCHA v3,
+   Android uygulaması için Play Integrity sağlayıcısını kaydedin.
+4. Önce **izleme (monitoring)** modunda bırakın; token akışı sağlıklıysa
+   Authentication/Firestore için enforcement'ı açın. Enforcement açmadan önce
+   bu sürümün sahada olduğundan emin olun (eski APK'lar token üretemez ve kilitlenir).
+
+### Eski/test verisini temizleme
+
+Eski proje yeniden kullanılıyorsa kısa süreli test verisini silin:
+
+1. **Firestore → Data:** varsa `users` koleksiyonunu silin
+   (koleksiyon menüsü → Delete collection; alt koleksiyonlar da temizlenir).
+2. **Authentication → Users:** testte oluşmuş **anonim** kullanıcıyı silin
+   (satır sonundaki ⋮ → Delete user). Kendi Google hesabınızı (oyunda
+   kullanacağınız hesap) bırakın.
+3. **Authentication → Settings:** varsa "Email enumeration protection" seçeneğini açın.

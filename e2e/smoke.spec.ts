@@ -77,14 +77,17 @@ test('settings theme row cycles the board theme', async ({ page }) => {
   await expect.poll(async () => (await ui(page)).feedback.boardTheme).toBe('marble');
 });
 
-test('settings shows the cloud row in local mode while unconfigured', async ({ page }) => {
+test('settings shows the cloud row (local mode when unconfigured)', async ({ page }) => {
   await loadGame(page);
   expect(await clickOverlay(page, 'Ayarlar')).toBe(true);
   await expect.poll(async () => (await dbg(page)).overlay).toBe('settings');
   const labels = (await ui(page)).overlay.filter((o: any) => o.label).map((o: any) => o.label);
-  expect(labels.some((l: string) => l === 'Yerel Mod')).toBe(true);
-  expect((await ui(page)).feedback.cloud.configured).toBe(false);
-  expect((await ui(page)).feedback.cloud.signedIn).toBe(false);
+  // Env-dependent: 'Yerel Mod' without Firebase config, 'Giriş Yap' with it.
+  expect(labels.some((l: string) => l === 'Yerel Mod' || l === 'Giriş Yap')).toBe(true);
+  const cloud = (await ui(page)).feedback.cloud;
+  expect(typeof cloud.configured).toBe('boolean');
+  if (!cloud.configured) expect(labels.some((l: string) => l === 'Yerel Mod')).toBe(true);
+  expect(cloud.signedIn).toBe(false);
 });
 
 test('phone portrait HUD texts do not overlap the icon row', async ({ page }) => {

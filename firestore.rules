@@ -3,8 +3,8 @@ rules_version = '2';
 // Solo Test — zero-cost Firebase (Spark) rules.
 // Layout:
 //   users/{uid}              profile (displayName only; readable by signed-in users for the leaderboard)
-//   users/{uid}/state/main   private sync blob { savedAt, storage }
-//   users/{uid}/scores/{id}  score submissions (readable by signed-in users, immutable)
+//   users/{uid}/state/main   private sync blob { savedAt, storage, updatedAt }
+//   users/{uid}/scores/{id}  score submissions (readable by signed-in users, immutable except owner delete)
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() {
@@ -17,24 +17,47 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if signedIn();
       allow create, update: if isOwner(uid)
-        && request.resource.data.keys().hasOnly(['displayName', 'updatedAt']);
-      allow delete: if false;
+        && request.resource.data.keys().hasOnly(['displayName', 'updatedAt'])
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() > 0
+        && request.resource.data.displayName.size() <= 60
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isOwner(uid);
 
       match /state/{docId} {
-        allow read, write: if isOwner(uid);
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && docId == 'main'
+          && request.resource.data.keys().hasOnly(['savedAt', 'storage', 'updatedAt'])
+          && request.resource.data.savedAt is int
+          && request.resource.data.savedAt > 0
+          && request.resource.data.storage is map
+          && request.resource.data.storage.size() <= 40
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if isOwner(uid) && docId == 'main';
       }
 
       match /scores/{scoreId} {
         allow read: if signedIn();
         allow create: if isOwner(uid)
+          && request.resource.data.keys().hasOnly([
+            'mode', 'chapter', 'date', 'score', 'moves', 'movesCount',
+            'jokerEvents', 'chaosSeen', 'solutionWatched', 'createdAt'
+          ])
           && request.resource.data.mode in ['chapter', 'daily']
           && request.resource.data.score is int
           && request.resource.data.score >= 0
           && request.resource.data.score <= 1000000
           && request.resource.data.moves is list
           && request.resource.data.moves.size() <= 500
-          && request.resource.data.movesCount == request.resource.data.moves.size();
-        allow update, delete: if false;
+          && request.resource.data.movesCount == request.resource.data.moves.size()
+          && request.resource.data.jokerEvents is list
+          && request.resource.data.jokerEvents.size() <= 16
+          && request.resource.data.chaosSeen is bool
+          && request.resource.data.solutionWatched is bool
+          && request.resource.data.createdAt == request.time;
+        allow update: if false;
+        allow delete: if isOwner(uid);
       }
     }
   }

@@ -2,7 +2,8 @@
  * Local analytics event queue (funnel instrumentation).
  *
  * Every gameplay funnel step is recorded to a small ring buffer on the
- * device. Today nothing is sent anywhere; when a real backend or an
+ * device. The queue itself never leaves the device (it is excluded from
+ * cloud sync — see SYNC_EXCLUDED_KEYS in game/cloud.ts); when a real
  * analytics provider is chosen, this queue becomes the upload source and
  * only the transport changes. The buffer is capped so it can never grow
  * without bound.

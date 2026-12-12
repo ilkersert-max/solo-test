@@ -8,11 +8,26 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('a jump removes one peg and feeds daily + weekly missions', async ({ page }) => {
+  // Read the raw mission ledgers directly: today's randomly-picked mission
+  // sets may not include the captures metric, but a jump must always feed
+  // both periods' captures counters.
+  const readCaptures = () =>
+    page.evaluate(async () => {
+      const url = performance
+        .getEntriesByType('resource')
+        .map(e => e.name)
+        .find(n => n.includes('/core/missions.ts'))!;
+      const mod = (await import(url)) as any;
+      const store = new mod.MissionsStore();
+      return { daily: store.rawProgress('daily', 'captures'), weekly: store.rawProgress('weekly', 'captures') };
+    });
+  const before = await readCaptures();
   await playFirstMove(page);
   const d = await dbg(page);
   expect(d.pegs).toBe(31);
-  expect(d.missions.daily.find((m: any) => m.metric === 'captures')?.progress).toBe(1);
-  expect(d.missions.weekly.find((m: any) => m.metric === 'captures')?.progress).toBe(1);
+  await expect
+    .poll(readCaptures)
+    .toEqual({ daily: before.daily + 1, weekly: before.weekly + 1 });
 });
 
 test('undo restores the peg', async ({ page }) => {

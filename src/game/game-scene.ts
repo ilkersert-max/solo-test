@@ -105,6 +105,7 @@ import {
 import { shareResultCard } from './share-card';
 import {
   CloudError,
+  deleteCloudAccount,
   getCloudStatus,
   initCloudSync,
   pushCloudState,
@@ -1492,6 +1493,7 @@ function claimSeasonTier(tier: number): void {
 }
 
 let settingsResetArmed = false;
+let cloudDeleteArmed = false;
 
 function refreshHud(): void {
   const liveScore = currentScoreBreakdown(false).total;
@@ -2635,6 +2637,7 @@ function promptRename(): void {
 function closeOverlay(): void {
   if (currentOverlay === 'level-end') return;
   settingsResetArmed = false;
+  cloudDeleteArmed = false;
   disposeJokerDemo();
   jokerInfoJoker = null;
   if (menuMode) {
@@ -4042,6 +4045,29 @@ function renderSettingsOverlay(): void {
       sfx.click();
       renderOverlay();
     });
+    action(
+      cloudDeleteArmed
+        ? t('scene.overlay.settings.cloudDeleteConfirm')
+        : t('scene.overlay.settings.cloudDeleteAccount'),
+      async () => {
+        if (!cloudDeleteArmed) {
+          cloudDeleteArmed = true;
+          sfx.click();
+          renderOverlay();
+          return;
+        }
+        cloudDeleteArmed = false;
+        try {
+          await deleteCloudAccount();
+          showToast(t('scene.toast.cloudDeleted'), 0x7cf57c);
+        } catch (error) {
+          console.warn('[cloud] account deletion failed:', error);
+          showToast(t('scene.toast.cloudDeleteFailed'), 0xffaa66);
+        }
+        renderOverlay();
+      },
+      0xff7b7b
+    );
   }
   action(t('scene.overlay.settings.exportData'), exportGameData);
   action(t('scene.overlay.settings.importData'), importGameData);
@@ -4298,6 +4324,7 @@ function renderResultOverlay(): void {
 
 function closeOverlayForce(): void {
   settingsResetArmed = false;
+  cloudDeleteArmed = false;
   disposeJokerDemo();
   jokerInfoJoker = null;
   currentOverlay = 'none';

@@ -210,11 +210,11 @@ Komutlar: `npm run android:debug` / `npm run android:release`.
 
 | Soru | Yanıt |
 | --- | --- |
-| Veriler toplanıyor mu? | Hayır — isim, ilerleme, skor ve olaylar yalnızca cihazda (localStorage) saklanır, gönderilmez |
-| Veriler paylaşılıyor mu? | Hayır |
-| Cihaz kimlikleri / reklam kimliği | Yok (reklam SDK'sı eklenince güncellenecek) |
-| Veriler şifreleniyor mu? | Aktarım yok; bulut senkronu eklenince HTTPS zorunlu |
-| Silme talebi | Uygulama içi sıfırlama + web silme URL'si |
+| Veriler toplanıyor mu? | Evet, yalnızca Google ile giriş yapmışsan: e-posta adresi, kullanıcı ID'si ve ad (Google girişinden); ilerleme ve skorların (Firestore senkronu); cihaz bütünlük tokenı (App Check). Giriş yapmazsan hiçbir şey gönderilmez |
+| Veriler paylaşılıyor mu? | Hayır — Firebase (Google) yalnızca işleyici olarak kullanılır. Profil adı (displayName) ve skorların, giriş yapmış diğer kullanıcılarca görülebilir |
+| Cihaz kimlikleri / reklam kimliği | Cihaz kimliği: yalnızca App Check bütünlük tokenı (kötüye kullanım önleme). Reklam kimliği: yok (reklam SDK'sı yok; eklenince güncellenecek) |
+| Veriler şifreleniyor mu? | Evet, aktarım sırasında (TLS) |
+| Silme talebi | Uygulama içi **Hesabımı ve Verilerimi Sil** (Ayarlar → Bulut) + web silme sayfası: https://ilkersert-max.github.io/solotest-legal/hesap-silme.html |
 
 ## Faz 6 — Kalite ve canlı operasyon
 

@@ -1,4 +1,5 @@
 node_modules/
+.scratch/
 dist/
 playwright-report/
 test-results/
@@ -24,3 +25,5 @@ server/.env
 !server/.env.example
 # Firebase native config drop-in (contains project identifiers)
 android/app/google-services.json
+
+legal-site/

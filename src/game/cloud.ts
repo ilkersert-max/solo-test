@@ -16,12 +16,17 @@
  */
 
 import { Capacitor } from '@capacitor/core';
+import { FirebaseAppCheck } from '@capacitor-firebase/app-check';
 import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 import { initializeApp, type FirebaseApp } from 'firebase/app';
+import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
 import {
   GoogleAuthProvider,
   getAuth,
   getRedirectResult,
+  deleteUser,
+  reauthenticateWithCredential,
+  reauthenticateWithPopup,
   signInWithCredential,
   signInWithPopup,
   signInWithRedirect,
@@ -36,7 +41,9 @@ import {
   doc,
   getDoc,
   getFirestore,
+  getDocs,
   runTransaction,
+  writeBatch,
   serverTimestamp,
   setDoc,
   type Firestore,
@@ -80,6 +87,8 @@ export class CloudError extends Error {
 const MIRROR_KEY = 'solo-test-auth-v1';
 const META_KEY = 'solo-test-cloud-meta-v1';
 const PENDING_MERGE_KEY = 'solo-test-pending-merge-v1';
+/** Local-only keys that must never be synced to Firestore. */
+const SYNC_EXCLUDED_KEYS = new Set(['solo-test-analytics-v1']);
 
 const env = (import.meta as any).env as Record<string, string | undefined> | undefined;
 const FIREBASE_CONFIG = {
@@ -90,6 +99,7 @@ const FIREBASE_CONFIG = {
   messagingSenderId: env?.VITE_FIREBASE_MESSAGING_SENDER_ID ?? '',
   appId: env?.VITE_FIREBASE_APP_ID ?? '',
 };
+const RECAPTCHA_SITE_KEY = env?.VITE_FIREBASE_RECAPTCHA_SITE_KEY ?? '';
 
 export function isCloudConfigured(): boolean {
   return Boolean(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId && FIREBASE_CONFIG.appId);
@@ -101,10 +111,34 @@ let fbDb: Firestore | null = null;
 
 function ensureFirebase(): { auth: Auth; db: Firestore } {
   if (!isCloudConfigured()) throw new CloudError('not_configured');
-  if (!fbApp) fbApp = initializeApp(FIREBASE_CONFIG);
+  if (!fbApp) {
+    fbApp = initializeApp(FIREBASE_CONFIG);
+    initAppCheck(fbApp);
+  }
   if (!fbAuth) fbAuth = getAuth(fbApp);
   if (!fbDb) fbDb = getFirestore(fbApp);
   return { auth: fbAuth, db: fbDb };
+}
+
+/**
+ * App Check init (best-effort): native uses the plugin (Play Integrity on
+ * Android); web uses reCAPTCHA v3 when a site key is configured. Enforcement
+ * is switched on in the Firebase console after registering the providers —
+ * until then tokens are issued but not required.
+ */
+function initAppCheck(app: FirebaseApp): void {
+  try {
+    if (Capacitor.isNativePlatform()) {
+      void FirebaseAppCheck.initialize({ isTokenAutoRefreshEnabled: true }).catch(() => undefined);
+    } else if (RECAPTCHA_SITE_KEY) {
+      initializeAppCheck(app, {
+        provider: new ReCaptchaV3Provider(RECAPTCHA_SITE_KEY),
+        isTokenAutoRefreshEnabled: true,
+      });
+    }
+  } catch {
+    // Already initialized (HMR / repeat call) — harmless.
+  }
 }
 
 function readJson<T>(key: string): T | null {
@@ -199,6 +233,7 @@ function stateRef(db: Firestore, uid: string) {
 function readLocalBlob(): SyncBlob {
   const storage: Record<string, string> = {};
   for (const key of DATA_STORAGE_KEYS) {
+    if (SYNC_EXCLUDED_KEYS.has(key)) continue;
     try {
       const raw = localStorage.getItem(key);
       if (raw !== null) storage[key] = raw;
@@ -211,6 +246,7 @@ function readLocalBlob(): SyncBlob {
 
 function applyBlob(blob: SyncBlob): void {
   for (const key of DATA_STORAGE_KEYS) {
+    if (SYNC_EXCLUDED_KEYS.has(key)) continue;
     try {
       if (key in blob.storage) localStorage.setItem(key, blob.storage[key]);
       else localStorage.removeItem(key);
@@ -305,13 +341,17 @@ export async function initCloudSync(): Promise<void> {
     });
   }
   if (!isCloudConfigured()) return;
+  const pending = readJson<{ pending: boolean }>(PENDING_MERGE_KEY)?.pending;
+  // Signed-out launches stay fully local: Firebase (and its device-id
+  // generating App Check init) only initializes on the first cloud action
+  // or when a previous session exists.
+  if (!getCloudUser() && !pending) return;
   ensureAuthListener();
   const { auth } = ensureFirebase();
   if (!Capacitor.isNativePlatform()) {
     await getRedirectResult(auth).catch(() => null);
   }
   if (!auth.currentUser) return;
-  const pending = readJson<{ pending: boolean }>(PENDING_MERGE_KEY)?.pending;
   removeKey(PENDING_MERGE_KEY);
   if (pending || !getMeta().lastSyncedAt) {
     await finishMerge();
@@ -331,6 +371,42 @@ export function signOutCloud(): void {
   if (Capacitor.isNativePlatform()) {
     void FirebaseAuthentication.signOut().catch(() => undefined);
   }
+}
+
+/**
+ * Delete the cloud account and all of its Firestore data (Play policy:
+ * in-app account deletion). Requires a fresh authentication for the
+ * sensitive deleteUser operation; docs are removed first while the auth
+ * token is still valid, then the Auth user itself.
+ */
+export async function deleteCloudAccount(): Promise<void> {
+  const { auth, db } = ensureFirebase();
+  const user = auth.currentUser;
+  if (!user) throw new CloudError('failed', 'not signed in');
+
+  if (Capacitor.isNativePlatform()) {
+    const result = await FirebaseAuthentication.signInWithGoogle();
+    const idToken = result.credential?.idToken;
+    if (!idToken) throw new CloudError('failed', 'reauthentication returned no credential');
+    await reauthenticateWithCredential(user, GoogleAuthProvider.credential(idToken));
+  } else {
+    await reauthenticateWithPopup(user, new GoogleAuthProvider());
+  }
+
+  const uid = user.uid;
+  const scores = await getDocs(collection(db, 'users', uid, 'scores'));
+  for (let i = 0; i < scores.docs.length; i += 400) {
+    const batch = writeBatch(db);
+    for (const scoreDoc of scores.docs.slice(i, i + 400)) batch.delete(scoreDoc.ref);
+    await batch.commit();
+  }
+  const cleanup = writeBatch(db);
+  cleanup.delete(doc(db, 'users', uid, 'state', 'main'));
+  cleanup.delete(doc(db, 'users', uid));
+  await cleanup.commit();
+
+  await deleteUser(user);
+  signOutCloud();
 }
 
 export async function submitCloudScore(payload: CloudScorePayload): Promise<void> {
