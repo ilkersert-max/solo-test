@@ -4006,8 +4006,20 @@ function renderSettingsOverlay(): void {
         showToast(t('scene.toast.cloudWelcome', { name: user.name ?? user.email ?? '' }), 0x7cf57c);
       } catch (error) {
         const code = error instanceof CloudError ? error.code : 'failed';
+        const detail = error instanceof CloudError ? error.message : '';
         if (code !== 'cancelled') {
-          showToast(code === 'network' ? t('scene.toast.cloudSyncFailed') : t('scene.toast.cloudSignInFailed'), 0xffaa66);
+          showToast(
+            detail.includes('unauthorized-domain')
+              ? t('scene.toast.cloudUnauthorizedDomain')
+              : detail.includes('operation-not-allowed')
+                ? t('scene.toast.cloudProviderDisabled')
+                : detail.includes('network-request-failed')
+                  ? t('scene.toast.cloudNetwork')
+                  : code === 'network'
+                    ? t('scene.toast.cloudSyncFailed')
+                    : t('scene.toast.cloudSignInFailed'),
+            0xffaa66
+          );
         }
       }
       renderOverlay();

@@ -414,8 +414,9 @@ export async function signInWithGoogle(): Promise<CloudUser> {
   } catch (error) {
     if (error instanceof CloudError) throw error;
     const code = String((error as any)?.code ?? '');
+    console.warn('[cloud] sign-in failed:', code || error);
     if (code.includes('cancelled') || code.includes('canceled')) throw new CloudError('cancelled');
-    throw new CloudError('failed');
+    throw new CloudError('failed', code || undefined);
   }
   writeJson(MIRROR_KEY, toCloudUser(user));
   await publishProfile(user);
