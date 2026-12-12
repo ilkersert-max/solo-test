@@ -396,7 +396,13 @@ async function signInWebGoogle(): Promise<User> {
     return result.user;
   } catch (error: any) {
     const code = String(error?.code ?? '');
-    if (code.includes('popup-blocked') || code.includes('cancelled-popup-request') || code.includes('popup-closed-by-user')) {
+    console.warn('[cloud] popup sign-in failed, falling back to redirect if applicable:', code || error);
+    if (
+      code.includes('popup-blocked') ||
+      code.includes('cancelled-popup-request') ||
+      code.includes('popup-closed-by-user') ||
+      code.includes('network-request-failed')
+    ) {
       writeJson(PENDING_MERGE_KEY, { pending: true });
       await signInWithRedirect(auth, provider);
       throw new CloudError('cancelled', 'redirecting to Google sign-in');
