@@ -1363,6 +1363,12 @@ function timerLabel(): string {
 
 function hudTextMaxWidth(): number {
   const compact = isCompact();
+  const short = app.screen.height < 520;
+  // Compact portrait phones lay the icon row below the texts on its own
+  // band, so the text lines own the full width.
+  if (compact && !short) {
+    return Math.max(120, app.screen.width - safeInsets.right - safeInsets.left - 24);
+  }
   const iconSize = compact ? 34 : 40;
   const iconGap = compact ? 4 : 6;
   const iconWidth = iconSize * 8 + iconGap * 7;

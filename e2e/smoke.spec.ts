@@ -110,6 +110,10 @@ test('phone portrait HUD texts do not overlap the icon row', async ({ page }) =>
     expect(overlaps(u.hudTexts[key], u.menu), `${key} vs menu button`).toBe(false);
     expect(overlaps(u.hudTexts[key], u.solution), `${key} vs solution button`).toBe(false);
   }
+  // Texts own the full width in compact portrait and must not be truncated
+  // to the old beside-the-icons measure ("Bölüm: 1/84", "Taş: 32 · Hedef ≤5").
+  expect(u.hudTexts.chapter.width).toBeGreaterThan(70);
+  expect(u.hudTexts.info.width).toBeGreaterThan(100);
 });
 
 test('plate texture is a full rounded square', async ({ page }) => {
