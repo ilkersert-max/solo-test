@@ -1,0 +1,15 @@
+{
+  "scores": {
+    "survival": 1,
+    "status": 3,
+    "belonging": 2,
+    "control": 4,
+    "curiosity": 3
+  },
+  "primary_driver": "control",
+  "secondary_driver": "status",
+  "desire_strength": 2.6,
+  "desire_strength_label": "moderate",
+  "virality_potential": "medium",
+  "notes": "Simple mean = (1+3+2+4+3)/5 = 2.6 (moderate). Primary=control: solver-verified pass<=limit planning, undo (75pt penalty, src/core/score.ts), 3 free hints/day (src/core/hint.ts), 9 targeted jokers countering mechanical chaos from season 2, Watch Solution playback, purist/no-joker and precision/speed daily variants. Secondary=status (tied with curiosity at 3; status chosen because stars/score/XP/achievements, streak calendar and the 1080x1350 share card in src/game/share-card.ts are the monetizable/visible signal, whereas curiosity is parametric and decays once rules are learned): 3 stars/chapter, season track, share card. Status capped at 3 because the leaderboard is LOCAL only (src/core/leaderboard.ts, localStorage) — self-competition, not public ranking. Curiosity=3: 7 board shapes, per-season joker decks and chaos pools, season teases/slogans (src/content/levels.ts), 9 deterministic daily scenarios (src/core/daily.ts); novelty is parametric, core rules never change. Belonging=2: TR 25-45 nostalgia cohort and the same daily board for everyone create latent shared experience, but there are no friends, groups, global board or in-app interaction. Survival=1: no health, safety or financial stakes; do not claim brain-training benefits. Virality=medium, not high: share card + nostalgia content hook exist, but no friend-challenge/referral loop (see retention.md weakest loop). Bias note: desire dimensions are universal, but the skill's example apps and implied US/iOS monetization context overstate TR/Android willingness to pay — see pricing.md TRY anchors."
+}

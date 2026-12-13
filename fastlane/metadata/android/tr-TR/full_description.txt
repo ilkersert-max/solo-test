@@ -6,6 +6,7 @@ OYUNU ÖZEL KILANLAR
 • 9 joker: bomba, roket, mıknatıs, portal, süpürme, kombo ve daha fazlası. Jokerleri tahtada hedefleyerek kullan; ilk kullanımda etkileşimli kılavuz nasıl çalıştığını gösterir.
 • Kaos modu: şakalar yalnızca süs değildir — su baskını taşları gerçekten kaydırır, sarsıntı tahtayı değiştirir, kalkan kötü şakayı söndürür.
 • Her gün farklı bir günlük senaryo, günlük ve haftalık görevler; seri dondurma hakkınla kaçırdığın günler serini bozmaz.
+• Arkadaş düellosu: aynı günlük tahtayı bağlantıyla arkadaşına gönder, skorunu geçmeye meydan oku.
 • Takıldığında ipucu al ya da "Çözümü İzle" ile çözücünün nasıl oynadığını izle, tahtayı oradan devral.
 • Neon, Mermer ve Ahşap tahta temaları; prosedürel müzik (dört tarz), ses efektleri ve titreşim.
 • Renkler tek başına bilgi taşımaz: taşlar ve delikler şekil ve parlaklıkla da ayrılır, jokerler ikonun yanında yazılı etikete sahiptir.

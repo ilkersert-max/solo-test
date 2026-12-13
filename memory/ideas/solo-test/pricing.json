@@ -1,0 +1,73 @@
+{
+  "wtp_range": {
+    "low": 0.99,
+    "target": 1.49,
+    "aspirational": 2.2,
+    "currency": "USD",
+    "period": "one-time"
+  },
+  "van_westendorp": {
+    "too_cheap": 0.49,
+    "cheap_but_acceptable": 0.99,
+    "getting_expensive": 1.42,
+    "too_expensive": 2.99
+  },
+  "desire_premium_multiplier": 1.42,
+  "desire_premium_rationale": "Primary driver control (desire_scores.json, score 4) = 1.2-1.5x per skill table; 1.30 taken (low-mid) because desire_strength is only moderate (2.6) and free+ads leaders are good enough for most users. Secondary driver status scores 3 (>=3, different from primary) so the skill's +10% secondary bonus applies: 1.30 x 1.10 = 1.43 effective (~1.42 used). Applied to the PAID-competitor modal price $0.99 (PEG), not the free-leader modal $0: 0.99 x 1.42 = 1.42 getting_expensive, rounded to the $1.49 store tier as target. If desire label were weak no multiplier would apply; it is moderate, so a modest premium over the bare paid clone is justified only for the bundled convenience offer (instant rewarded grants), not for bare ad removal.",
+  "recommended_pricing_model": "Freemium with the full core free forever (84 chapters, daily, missions, season track, 3 hints/day, Watch Solution) + opt-in rewarded ads only when the real SDK lands (no interstitials, per policy in src/game/ads.ts) + one-time convenience IAP ('remove ads' redefined as instant rewarded grants / no ad waits). No subscription. No upfront paywall for v1.",
+  "pricing_models_considered": [
+    {
+      "model": "Freemium + one-time remove-ads/convenience IAP (recommended)",
+      "fit_rationale": "Matches planned model and PEG's proven one-time paid niche while competing with free+ads leaders on generosity. Sells time/convenience, not content access, which fits the solver-verified fairness brand.",
+      "risk": "Bare 'remove ads' has near-zero value under a rewarded-only, opt-in policy — users can simply never watch. The IAP only works if bundled with instant grants of rewarded rewards; conversion stays low (~2%) because free tier pain is minimal by design."
+    },
+    {
+      "model": "Freemium + consumables (coin/joker packs)",
+      "fit_rationale": "Economy already exists (9 jokers at 10-20 coins, hints at 10 coins, freeze at 50 — src/core/economy.ts, src/core/hint.ts); packs would monetize power users who grind chapters.",
+      "risk": "Pay-to-clear perception directly undermines solver-verified pass targets and the purist/no-joker mastery fantasy; also changes game balance, which AGENTS.md rule 2 reserves for explicit approval. Defer until retention is proven; never gate daily/streak-critical items behind packs."
+    },
+    {
+      "model": "Freemium -> subscription ($3-8/mo skill sweet spot)",
+      "fit_rationale": "Daily/streak habit could theoretically support it for completionists.",
+      "risk": "Rejected: a casual puzzle with finite chapters and no recurring content obligation cannot carry monthly billing in TR; $3/mo exceeds PEG's entire one-time price within weeks and free leaders cap WTP at $0 for most users. Highest churn/complaint risk of all models considered."
+    },
+    {
+      "model": "Upfront one-time paid app ($0.99 like PEG)",
+      "fit_rationale": "PEG proves a paid minimalist niche exists; ORELTEK charges TRY 19.99 in TR.",
+      "risk": "Rejected for v1: forfeits the free+ads leaders' distribution game, blocks closed-test learning (retention + rewarded opt-in rates are unknown pre-launch), and TR users anchored at TRY 19.99/full-free alternatives will mostly not pay upfront for an unproven title. Revisit only if closed-test D7 is strong and organic demand exceeds supply of free slots."
+    },
+    {
+      "model": "Lifetime deal as primary model",
+      "fit_rationale": "N/A as primary (skill: launch tactic only, 3-5x annual; no annual plan exists).",
+      "risk": "Allowed only as a launch-intro discount on the one-time IAP (e.g. TRY 49.99 early-bird vs TRY 59.99 standard), never as the standing model; it destroys the already-thin LTV of a ~2% converter base."
+    }
+  ],
+  "recommended_price": {
+    "monthly": 0,
+    "annual": 0,
+    "annual_discount_pct": 0,
+    "one_time": 1.49
+  },
+  "freemium_conversion_estimate": 0.02,
+  "freemium_conversion_rationale": "Utility-category base 1-4% (skill Step 5; no games row exists, utility is the closest). Factors pull to the low end: free tier is extremely generous (all 84 chapters/daily/missions/track free, 3 hints/day free), pain of free is near zero because rewarded ads are opt-in and there are no interstitials to escape, and no premium trial exposure exists. The bundled instant-grant convenience and TR nostalgia loyalty lift it from <1% (bare remove-ads) to ~2% of installs converting over their lifetime. Top-quartile 5-10% is not credible without manufactured ad pain, which the rewarded-only policy explicitly forbids.",
+  "competitive_pricing_range": {
+    "min": 0,
+    "max": 0.99,
+    "modal": 0
+  },
+  "category_benchmark_range": {
+    "min": 2,
+    "max": 8
+  },
+  "b2b2c_potential": {
+    "exists": false,
+    "b2b_price_estimate": 0,
+    "rationale": "No team, school, workplace or data-value signal: solo nostalgic puzzle, local-first with optional personal sync. A classroom/therapy angle is conceivable content but has zero evidence in benchmarks or market_insights; do not build pricing on it."
+  },
+  "market_insights_pricing_signals": [
+    "Given benchmarks (not re-researched, per brief): PEG paid $0.99 at 4.3 stars proves a paying minority exists at exactly $0.99; ORELTEK TR clone charges TRY 19.99 proving the TR full-game anchor is very low; leaders Panagola/RC4812 are free+ads, so the revealed modal price for money in this niche is $0.",
+    "memory/market_insights/nostalji-zeka-oyunlari-tr-2026-12.md: all direct peg-solitaire rivals <5k downloads/month globally, TR leader 'Solo Test - Nostalji' 41 ratings at 3.32 — monetization is proven only at tiny scale; any price above $0.99 is unvalidated demand, flag accordingly.",
+    "src/game/ads.ts: no ads SDK integrated (DemoAdProvider only), policy 'rewarded ads only — no interstitials' — there is currently no ad pain to sell relief from, so a remove-ads SKU launched before the rewarded SDK would be an empty product."
+  ],
+  "pricing_rationale": "Van Westendorp (USD, one-time, paying-minority frame): too_cheap $0.49 = half the cheapest paid competitor ($0.99 PEG / TRY 19.99 ORELTEK regional tier); cheap_but_acceptable $0.99 = paid modal (PEG); getting_expensive $1.42 = 0.99 x 1.42 desire-adjusted, rounded to $1.49 Play tier (target); too_expensive $2.99 = analyst pain cap ~3x PEG, explicitly overriding the skill's max*1.2 ($1.19) because paid max = paid modal (single US paid point) which makes the formula degenerate and the free leaders ($0) are the real ceiling for the median user. Aspirational = midpoint(1.42, 2.99) = $2.20. TRY equivalents as Play regional tiers (not FX conversion, confirm in Play Console matrix): floor test TRY 39.99 (=2x ORELTEK), recommended standard TRY 59.99, launch-intro TRY 49.99, aspirational A/B cell TRY 79.99 / $1.99 (the figure floated in the earlier solo-test-saka-sezonu pivot — this evaluation demotes it to test cell, not default), ceiling TRY 119.99 / $2.99 do not exceed. Category check: skill utility one-time range is $2-8; target $1.49 sits below its minimum, correctly signalling free-alternative price pressure rather than an arithmetic error. geo note: skill tables are US/iOS-centric (subscription-first, $3-15/mo norms); TR/Android primary market has lower TRY anchors and Play-tier pricing, so USD figures are for the paying-minority frame and TRY figures govern the launch decision. Niche sample sizes (<5k/mo rival downloads) make a clean price A/B underpowered — prefer sequential intro TRY 49.99 -> standard TRY 59.99 and read conversion + rewarded opt-in from closed test before testing TRY 79.99."
+}

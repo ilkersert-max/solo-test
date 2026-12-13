@@ -1,0 +1,324 @@
+{
+  "direct_competitors": [
+    {
+      "name": "Panagola — Marble Solitaire Puzzle Games",
+      "platform": "Android (Google Play, primary verified surface)",
+      "estimated_users": "1M+ installs (Dec 2026 verified snapshot)",
+      "app_store_rating": 4.6,
+      "review_count": 10000,
+      "last_updated": "unknown in Dec 2026 verified snapshot",
+      "pricing": "Free with ads + in-app purchases",
+      "pricing_model": "freemium_ads_iap",
+      "top_features": [
+        "8 classic boards",
+        "Ready-made solutions provided",
+        "Thousands of themes / customization"
+      ],
+      "top_complaints": [
+        "Ads + IAP monetization friction",
+        "Shares device/location data (privacy concern)",
+        "Reviewer explicitly requested a remaining-peg counter"
+      ],
+      "complaint_themes": [
+        "monetization_friction",
+        "privacy_data_sharing",
+        "missing_remaining_peg_counter"
+      ],
+      "distribution_channels_observed": [
+        "Google Play organic search / ASO (1M+ installs, ~10K ratings)",
+        "In-app theme content machine (thousands of themes)"
+      ]
+    },
+    {
+      "name": "RC4812 — Peg Solitaire: Logic Puzzle",
+      "platform": "Android (Google Play, primary verified surface)",
+      "estimated_users": "100K+ installs",
+      "app_store_rating": 4.25,
+      "review_count": 300,
+      "last_updated": "unknown in Dec 2026 verified snapshot",
+      "pricing": "Free, contains ads",
+      "pricing_model": "ads",
+      "top_features": [
+        "30+ boards including French diagonal, triangular and hexagonal geometries",
+        "Unlimited undo/redo",
+        "Deep board archive / museum breadth"
+      ],
+      "top_complaints": [
+        "No hints — players report feeling stuck / unwinnable",
+        "Contains ads"
+      ],
+      "complaint_themes": [
+        "no_hints_unwinnable_feel",
+        "monetization_friction"
+      ],
+      "distribution_channels_observed": [
+        "Google Play organic search / ASO"
+      ]
+    },
+    {
+      "name": "Pink Pointer — Peg Solitaire - Puzzle Game",
+      "platform": "Android (Google Play, primary verified surface)",
+      "estimated_users": "100K+ installs",
+      "app_store_rating": 3.9,
+      "review_count": 1170,
+      "last_updated": "unknown in Dec 2026 verified snapshot",
+      "pricing": "Free with ads + in-app purchases",
+      "pricing_model": "freemium_ads_iap",
+      "top_features": [
+        "6 boards / 80 challenges",
+        "Unlimited undo",
+        "Google Play achievements"
+      ],
+      "top_complaints": [
+        "Ads + IAP monetization (3.9 rating signals broad dissatisfaction; specific themes not broken out in snapshot)"
+      ],
+      "complaint_themes": [
+        "monetization_friction"
+      ],
+      "distribution_channels_observed": [
+        "Google Play organic search / ASO",
+        "Play achievements engagement surface"
+      ]
+    },
+    {
+      "name": "Bvt Bilişim — Solo Test (TR incumbent, exact name collision)",
+      "platform": "Android (Google Play, Türkiye)",
+      "estimated_users": "10K+ installs",
+      "app_store_rating": 4.6,
+      "review_count": 109,
+      "last_updated": "unknown in Dec 2026 verified snapshot",
+      "pricing": "Free with ads",
+      "pricing_model": "ads",
+      "top_features": [
+        "Single classic board",
+        "Remaining-peg titles gimmick (score naming by pegs left)",
+        "Wheel reward mechanic"
+      ],
+      "top_complaints": [
+        "Tiny result text",
+        "Awkward wheel button placement",
+        "Missing result bug",
+        "Reviewers: \"not engaging\" (single-board, low content depth)"
+      ],
+      "complaint_themes": [
+        "ux_legibility",
+        "bugs_polish",
+        "engagement_content_depth"
+      ],
+      "distribution_channels_observed": [
+        "Google Play TR search for \"solo test\" (exact-name incumbent)"
+      ]
+    },
+    {
+      "name": "Arzola — PEG",
+      "platform": "Android (Google Play, paid listing)",
+      "estimated_users": "5K+ installs",
+      "app_store_rating": 4.3,
+      "review_count": 200,
+      "last_updated": "unknown in Dec 2026 verified snapshot",
+      "pricing": "$0.99 paid, no ads",
+      "pricing_model": "paid_upfront",
+      "top_features": [
+        "Two-color variant rules",
+        "100+ handmade levels + daily generated levels",
+        "Wordless UI, deuteranopia-friendly palette, zen music, speed options (43MB)"
+      ],
+      "top_complaints": [
+        "No complaint themes in verified snapshot; reviewers praise fair-but-hard handmade levels"
+      ],
+      "complaint_themes": [],
+      "distribution_channels_observed": [
+        "Google Play organic search / ASO (small paid niche)"
+      ]
+    },
+    {
+      "name": "FXGAMES — Peg Solitaire",
+      "platform": "Android (Google Play, primary verified surface)",
+      "estimated_users": "45K (snapshot figure, Dec 2026)",
+      "app_store_rating": 3.6,
+      "review_count": 740,
+      "last_updated": "unknown in Dec 2026 verified snapshot",
+      "pricing": "Free with ads (ad complaints verified; exact IAP structure not in snapshot)",
+      "pricing_model": "ads",
+      "top_features": [
+        "Space-theme board variants"
+      ],
+      "top_complaints": [
+        "Intrusive full-page ads — reviewers report uninstalling"
+      ],
+      "complaint_themes": [
+        "intrusive_ads_uninstalls"
+      ],
+      "distribution_channels_observed": [
+        "Google Play organic search / ASO"
+      ]
+    },
+    {
+      "name": "PlayInMo — Peg Solitaire (web, closest feature twin)",
+      "platform": "Web browser (PixiJS, portrait-first), no install",
+      "estimated_users": "unknown (web portal, no store install base in snapshot)",
+      "app_store_rating": 0,
+      "review_count": 0,
+      "last_updated": "unknown in Dec 2026 verified snapshot",
+      "pricing": "Free web play",
+      "pricing_model": "free_web",
+      "top_features": [
+        "12 solver-verified levels with solver hints and dead-end warning",
+        "Par stars, daily challenge with 5 attempts + streak",
+        "Export-code sharing; portrait-first layout"
+      ],
+      "top_complaints": [
+        "No verified review themes in snapshot (web portal, no store review base); structurally limited catalogue (12 levels) vs campaign-scale content"
+      ],
+      "complaint_themes": [
+        "limited_catalogue_depth"
+      ],
+      "distribution_channels_observed": [
+        "Web search / portal discovery (zero-install, instant play)",
+        "Shareable export codes"
+      ]
+    }
+  ],
+  "indirect_competitors": [
+    {
+      "name": "Coolmath Peg Solitaire",
+      "approach": "Web-portal educational version: 12 boards up to 60 holes, browser play, no install",
+      "why_users_choose_it": "Trusted classroom/educational brand (4.3/5, 4,242 votes in snapshot); zero-install instant play captures first-click intent for \"peg solitaire\""
+    },
+    {
+      "name": "Poki — Peg Solitaire (+ Blobs, Mind Gambit)",
+      "approach": "Portal points-variant and sibling puzzle games; instant browser sessions",
+      "why_users_choose_it": "Poki portal discovery dominance and no-download friction; users satisfy the peg-solitaire itch without ever visiting a store listing"
+    },
+    {
+      "name": "solitaire.org — Resta Um",
+      "approach": "Ad-free web version with EN/FR boards, timer, legal-move highlights",
+      "why_users_choose_it": "Ad-free, clean web UX with move assistance; strong for web-first players who refuse install + ads"
+    },
+    {
+      "name": "Y8 — Peg Solitaire",
+      "approach": "Web-portal instant-play version (9.5/10, 18.4K plays in snapshot)",
+      "why_users_choose_it": "Portal catalogue discovery and zero-install sessions, especially casual/disposable play"
+    },
+    {
+      "name": "TR/global casual-puzzle attention incumbents (Brain Test, Words of Wonders and similar \"zeka oyunu\" giants)",
+      "approach": "Different puzzle genres competing for the same Turkish \"zeka oyunu\" search surface and short-session attention budget",
+      "why_users_choose_it": "Massive install bases and familiarity (see local market note: Brain Test ~136K ratings, WoW ~601K ratings on iOS TR); they absorb the demand Solo Test's niche keyword cannot reach alone"
+    }
+  ],
+  "substitutes": [
+    {
+      "description": "Inaction: player never installs any peg solitaire app and the casual-puzzle occasion goes to another game or nothing",
+      "cost": "Free (zero effort baseline)",
+      "friction_level": "low",
+      "switching_cost_to_app": "Highest implicit bar: Solo Test must justify an install + first session against doing nothing; the 2-week TR soft-launch RAT (300+ organic installs, D7 >= 8%) is the test of this"
+    },
+    {
+      "description": "Physical wooden/museum peg solitaire board (toy/gift object)",
+      "cost": "One-time purchase, no recurring cost",
+      "friction_level": "medium",
+      "switching_cost_to_app": "Digital must beat tangibility and gift/nostalgia-object appeal; Solo Test's edge is portability, missions and solver help the physical board cannot offer"
+    },
+    {
+      "description": "Print puzzle books / pen-and-paper diagrams and newspaper puzzles",
+      "cost": "Free to low (library/book purchase)",
+      "friction_level": "low",
+      "switching_cost_to_app": "Low monetary switching cost but Solo Test only wins on interactive undo, hints, daily scenarios and streak retention — all-digital advantages"
+    },
+    {
+      "description": "Video walkthroughs and how-to search (YouTube/TikTok/Reddit solution content) when stuck",
+      "cost": "Free",
+      "friction_level": "low",
+      "switching_cost_to_app": "In-app solver hints, jokers and Watch-Solution playback must be faster than leaving the app to search; if in-app help feels worse, players keep the search habit"
+    }
+  ],
+  "emerging_threats": [
+    {
+      "name": "CrazyGames — Peg Run",
+      "stage": "launched",
+      "funded": false,
+      "threat_level": "medium",
+      "notes": "Collapsing-board runner remix (6 zones, 167 missions, daily challenge) expands peg mechanics into an arcade genre on a major web portal; steals the \"fresh take on pegs\" narrative and portal discovery, though it does not compete on classic rules"
+    },
+    {
+      "name": "TR \"Solo Test\" clone wave (e.g. Solo Test: Levels, SoloTest: Brain Puzzle — 2025-26 iOS entrants in local scores.json; Bvt shows the same ease on Android)",
+      "stage": "launched",
+      "funded": false,
+      "threat_level": "medium",
+      "notes": "Entry barrier is near zero: new exact/near-name clones keep appearing with tiny ratings bases (5-14 ratings, 3.6-5.0 stars locally). Threat is keyword/name squatting and review confusion in TR, not product quality"
+    },
+    {
+      "name": "Portal retention mechanics spreading to web peg solitaire (PlayInMo daily attempts + streak + export codes; PEG daily generated levels)",
+      "stage": "launched",
+      "funded": false,
+      "threat_level": "medium",
+      "notes": "Daily/streak/share mechanics — historically app-retention tools — are arriving on zero-install web versions first. If portals normalize daily peg habits, Solo Test's daily scenarios/missions/streak-freeze must be visibly better (campaign-linked, app-persistent, mobile-native) rather than merely present"
+    }
+  ],
+  "review_mining_summary": {
+    "most_common_complaint_across_competitors": "Forced/intrusive ads driving uninstalls (explicit at FXGAMES; ads+IAP friction at Panagola, Pink Pointer, RC4812 and Bvt) — tied with the no-hints/unwinnable-feel complaint cluster (RC4812 has no hints; unsupportive difficulty is the inverse of PEG's praised fair-but-hard handmade levels)",
+    "strongest_gap_signal": "A fair-but-supported difficulty contract: solver-verified winnable levels + on-demand hints/jokers + Watch-Solution playback, inside an ad-light/local-first package. PEG proves players pay $0.99 for exactly this fairness-without-ads posture; RC4812/Pink/FXGAMES reviews show the cost of shipping without it",
+    "competitors_mined": 6
+  },
+  "positioning_gaps": [
+    {
+      "gap_type": "philosophy",
+      "description": "Campaign/chaos identity vs board-museum identity: no verified competitor combines a 7-season / 84-chapter narrative campaign with mechanical chaos events, missions and a coin/joker economy. Incumbents are archives (RC4812 30+ boards, Panagola 8 classic boards + solutions), single-board clones (Bvt), zen variant puzzles (PEG) or portal sessions (Coolmath/Poki/Y8)",
+      "defensibility": "high",
+      "evidence": "Dec 2026 verified snapshot feature lists for all 6 mobile direct competitors + portals; none lists seasons, chaos events or chapter-map campaigns"
+    },
+    {
+      "gap_type": "trust",
+      "description": "Local-first / minimal-data posture vs data-sharing ad giants: Panagola (1M+ installs) shares device/location data; Solo Test is local-first with only optional Firebase Google sync",
+      "defensibility": "high",
+      "evidence": "Panagola store data-sharing disclosure in snapshot vs Solo Test local-first architecture (optional sync only)"
+    },
+    {
+      "gap_type": "experience",
+      "description": "Solver-verified fairness + recovery flow (hints, jokers, undo, Watch-Solution, dead-end prevention) as the core promise, not an afterthought: RC4812 ships no hints (explicit complaint), Bvt ships a missing-result bug and illegible result text; PEG is praised precisely for fair-but-hard handmade levels, proving the demand",
+      "defensibility": "medium",
+      "evidence": "RC4812 no-hints complaint; Bvt bug/legibility complaints (109 reviews); PEG 4.3/~200 ratings praise for fair handmade difficulty at $0.99 paid"
+    },
+    {
+      "gap_type": "audience",
+      "description": "Native TR nostalgia audience (\"solo test\" childhood players, 25-45, TR+EN, portrait-phone-first short sessions) served at quality: the only TR incumbent (Bvt, exact name) has 109 reviews with legibility/bug/engagement complaints and a single board",
+      "defensibility": "medium",
+      "evidence": "Bvt Solo Test snapshot: 10K+, 4.6 (109 reviews), complaints listed above; local market note: TR \"solo test\" ASO is cheap/defensible but low-volume"
+    },
+    {
+      "gap_type": "platform",
+      "description": "Portrait-phone-first native app campaign vs zero-install web sessions: portals win first-click discovery but offer no persistent campaign economy, missions or cross-session progression; Play direct competitors are generic museum clones not shaped around one-handed portrait play + daily return loops",
+      "defensibility": "medium",
+      "evidence": "PlayInMo/Coolmath/Poki/Y8 snapshot (instant web play, session-scale content: 12 levels / points variants); Solo Test daily scenarios, missions and streak-freeze have no portal equivalent at campaign scale"
+    },
+    {
+      "gap_type": "feature",
+      "description": "Retention stack completeness: daily scenarios + missions + streak-freeze + chapter map + coin/joker economy in one peg solitaire product. Portals have fragments (PlayInMo daily 5 attempts + streak; PEG daily generated), mobile direct competitors have none of it",
+      "defensibility": "low",
+      "evidence": "Snapshot feature lists across direct/indirect sets; fragments exist (PlayInMo, PEG) so the stack is copiable piece by piece"
+    }
+  ],
+  "saturation_score": {
+    "direct_competitor_count": 3,
+    "incumbent_dominance": 2,
+    "funding_in_space": 1,
+    "keyword_saturation": 2,
+    "content_saturation": 2,
+    "total": 10
+  },
+  "market_saturation": "medium",
+  "differentiation_opportunities": [
+    "Pitch campaign, not museum: \"84 chapters, 7 seasons, mechanical chaos events\" is the headline vs RC4812/Panagola board archives. Do not fight on board count (30+ / 8 classic + ready solutions) until retention proves the campaign; board variety is a later roadmap lever, not the launch claim",
+    "Own the fairness contract visibly in store assets: solver-verified levels, hints/jokers on demand, Watch-Solution playback, remaining-pegs clarity — directly answering RC4812's no-hints complaint and Panagola's missing remaining-peg-counter request",
+    "Ad-light + local-first trust positioning vs Panagola's device/location sharing and FXGAMES-style full-page ads: make \"no forced ads, your progress stays on your phone (optional Google sync)\" a store-visible promise; PEG's $0.99 no-ads traction (5K+) proves a paid/ad-free niche exists, but size it honestly",
+    "Win TR on quality under a differentiated name treatment (\"Solo Test: Şaka Sezonu\") to escape Bvt's exact-name review/ASO bleed: fix every Bvt complaint in the first session (legible result text, no awkward reward button, no missing-result bug) and say so",
+    "Counter portal discovery dominance with shareable artifacts, not SEO alone: daily-scenario results, export/share codes and short Watch-Solution clips are the web-spreadable surface portals already validate (PlayInMo export codes), aimed at the TR keyword portals serve weakly in Turkish",
+    "Treat PlayInMo as the feature-checklist twin to beat: it already has solver hints, dead-end warnings, par stars and daily streaks on web. Solo Test must differentiate on depth (84 chapters vs 12 levels), chaos events, missions/streak-freeze and native-app persistence — parity features alone will not defend the niche"
+  ],
+  "market_insights_sources_used": [
+    "User-provided verified Dec 2026 web research snapshot (Google Play + web portals): Panagola, RC4812, Pink Pointer, Bvt Bilişim Solo Test, Arzola PEG, FXGAMES, PlayInMo, Coolmath, Poki, solitaire.org, Y8, CrazyGames Peg Run, plus cross-cutting review themes",
+    "memory/market_insights/nostalji-zeka-oyunlari-tr-2026-12.md (TR demand ceiling: all direct <5K downloads/month est.; \"solo test\" ASO cheap but low-volume; zeka oyunu attention owned by word/brain giants)",
+    "memory/ideas/solo-test-saka-sezonu/idea.md (product definition: 84 chapters/7 seasons, jokers, coin economy, chaos events)",
+    "memory/ideas/solo-test-saka-sezonu/scores.json + decision_memo.md (iOS-side baseline: Peg Jump 511 lifetime ratings, TR clone wave 2025-26, RAT soft-launch thresholds) — used for emerging-threat and substitution context; iOS is a blind spot in this Android/web map (see summary)"
+  ]
+}

@@ -6,6 +6,7 @@ WHAT MAKES IT SPECIAL
 • 9 jokers: bomb, rocket, magnet, portal, sweep, combo and more. Aim them right on the board; an interactive guide shows how each one works the first time.
 • Chaos mode: the jokes are mechanical, not just cosmetic — floods really slide pegs, quakes shift the board, and a shield fizzles a bad joke before it lands.
 • A fresh daily scenario every day, plus daily and weekly missions; streak freezes protect your run on days you miss.
+• Friend duel: send your daily board to a friend as a link and race them on the identical board.
 • Stuck? Take a hint, or press Watch Solution and let the solver play it out — then take over from there.
 • Neon, Marble and Wood board themes; procedural music (four styles), sound effects and haptics.
 • Colour is never the only signal: pegs and holes also differ in shape and brightness, and every joker carries a text label next to its icon — friendly for colour-vision deficiency.

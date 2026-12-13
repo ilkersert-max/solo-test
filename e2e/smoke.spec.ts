@@ -116,6 +116,23 @@ test('phone portrait HUD texts do not overlap the icon row', async ({ page }) =>
   expect(u.hudTexts.info.width).toBeGreaterThan(100);
 });
 
+test('duel link opens that date daily board with the target score', async ({ page }) => {
+  await loadGame(page, '/?duel=2026-12-11&s=4321', 'daily');
+  const d0 = await dbg(page);
+  expect(d0.duel).toEqual({ dateKey: '2026-12-11', targetScore: 4321 });
+  expect(await clickOverlay(page, 'Bugünü Oyna')).toBe(true);
+  await waitCountdownDone(page);
+  const d = await dbg(page);
+  expect(d.duel.dateKey).toBe('2026-12-11');
+  expect(d.pegs).toBeGreaterThan(0);
+});
+
+test('future duel dates are ignored', async ({ page }) => {
+  await loadGame(page, '/?duel=2099-01-01&s=9999', 'menu');
+  const d = await dbg(page);
+  expect(d.duel).toEqual({ dateKey: null, targetScore: null });
+});
+
 test('plate texture is a full rounded square', async ({ page }) => {
   await loadGame(page);
   const samples = await page.evaluate(async () => {

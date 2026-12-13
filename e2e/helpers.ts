@@ -97,8 +97,8 @@ export async function seedSave(page: Page, opts: SeedOptions = {}): Promise<void
 }
 
 /** Open the game and inject input/debug helpers onto window. */
-export async function loadGame(page: Page): Promise<void> {
-  await page.goto('/');
+export async function loadGame(page: Page, url = '/', expectOverlay = 'menu'): Promise<void> {
+  await page.goto(url);
   await page.waitForSelector('canvas');
   await page.evaluate(async () => {
     const w = window as unknown as Record<string, unknown>;
@@ -137,7 +137,7 @@ export async function loadGame(page: Page): Promise<void> {
   });
   await expect
     .poll(() => page.evaluate(() => (window as any).__dbg().overlay), { timeout: 15_000 })
-    .toBe('menu');
+    .toBe(expectOverlay);
 }
 
 export const dbg = (page: Page) => page.evaluate(() => (window as any).__dbg());

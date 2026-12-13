@@ -322,6 +322,9 @@ let boardPointer: BoardPointer | null = null;
 let dragGhost: PIXI.Sprite | null = null;
 
 let dailyMode = false;
+/** Friend-duel link state (?duel=YYYY-MM-DD&s=<score>): session-scoped. */
+let duelDateKey: string | null = null;
+let duelTargetScore: number | null = null;
 let dailyScenario: DailyScenario | null = null;
 let dailyDateKey: string | null = null;
 let dailyRewardEarned = 0;
@@ -434,6 +437,7 @@ function keyOf(position: { x: number; y: number }): string {
 export async function initGame(container: HTMLElement): Promise<void> {
   document.title = t('scene.documentTitle');
   await adProvider.init();
+  const duelRequested = initDuelFromLocation();
 
   currentChapter = progressStore.currentChapter;
   resumeChapter = currentChapter;
@@ -480,6 +484,7 @@ export async function initGame(container: HTMLElement): Promise<void> {
   readSafeInsets();
   startLevel(currentChapter);
   applyLayout();
+  if (duelRequested) openOverlay('daily');
   addEventListeners();
 
   app.ticker.add(onTick);
@@ -1710,7 +1715,7 @@ function startLevel(chapter: number, options: { daily?: boolean; solution?: bool
   if (!dailyMode) resumeChapter = value;
 
   if (dailyMode) {
-    dailyDateKey = localDateKey();
+    dailyDateKey = duelDateKey ?? localDateKey();
     dailyScenario = getDailyScenario(dailyDateKey);
     currentConfig = buildDailyConfig(dailyScenario);
   } else {
@@ -1771,7 +1776,11 @@ function startLevel(chapter: number, options: { daily?: boolean; solution?: bool
   drawBoard();
   refreshHud();
   if (dailyMode && dailyScenario) {
-    setStatus(`📅 ${scenarioName(dailyScenario)}: ${scenarioTagline(dailyScenario)}`, dailyScenario.accent);
+    const duelSuffix =
+      duelDateKey === dailyDateKey && duelTargetScore !== null
+        ? ` ⚔️ ${t('scene.status.duelTarget', { score: formatPoints(duelTargetScore) })}`
+        : '';
+    setStatus(`📅 ${scenarioName(dailyScenario)}: ${scenarioTagline(dailyScenario)}${duelSuffix}`, dailyScenario.accent);
   } else {
     setStatus(t('scene.status.chapterStart', { n: value, title: currentConfig.title }));
   }
@@ -1799,6 +1808,27 @@ function restartLevel(): void {
   closeOverlayForce();
   startLevel(currentChapter, { daily: dailyMode });
   setStatus(dailyMode ? t('scene.status.restartDaily') : t('scene.status.restartChapter'));
+}
+
+/** Parse a friend-duel link (?duel=YYYY-MM-DD&s=<target score>) if present. */
+function initDuelFromLocation(): boolean {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const date = params.get('duel');
+    if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+    if (date > localDateKey()) return false; // future duels are not playable yet
+    duelDateKey = date;
+    const score = Number(params.get('s'));
+    duelTargetScore = Number.isFinite(score) && score > 0 ? Math.floor(score) : null;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function duelShareUrl(score: number): string {
+  const base = `${window.location.origin}${window.location.pathname}`;
+  return `${base}?duel=${duelDateKey ?? localDateKey()}&s=${Math.max(0, Math.floor(score))}`;
 }
 
 /** Has today's daily board already been played (recorded)? */
@@ -2042,6 +2072,8 @@ function exitDaily(): void {
   dailyMode = false;
   dailyScenario = null;
   dailyDateKey = null;
+  duelDateKey = null;
+  duelTargetScore = null;
   dailyRewardEarned = 0;
   menuMode = false;
   closeOverlayForce();
@@ -3151,7 +3183,7 @@ function renderLeaderboardOverlay(): void {
 }
 
 function renderDailyOverlay(): void {
-  const dateKey = localDateKey();
+  const dateKey = duelDateKey ?? localDateKey();
   const scenario = getDailyScenario(dateKey);
   const record = dailyStore.getRecord(dateKey);
   const { width, height, x, y } = overlayFrame(t('scene.overlay.daily.title'), true);
@@ -4292,6 +4324,26 @@ function renderResultOverlay(): void {
       width: 100, height: 44, fontSize: compact ? 10 : 13,
       fill: 0x274b3f, stroke: 0x4ade80,
     }));
+    if (duelDateKey) {
+      actions.push(new UIButton(`⚔️ ${t('scene.overlay.result.duelShare')}`, () => {
+        const url = duelShareUrl(lastLevelResult?.score.total ?? 0);
+        void (async () => {
+          try {
+            if (navigator.share) {
+              await navigator.share({ title: document.title, text: t('scene.overlay.result.duelShareText'), url });
+            } else {
+              await navigator.clipboard.writeText(url);
+              showToast(t('scene.toast.duelLinkCopied'), 0x7cf57c);
+            }
+          } catch {
+            // User cancelled the share sheet or clipboard is unavailable.
+          }
+        })();
+      }, {
+        width: 100, height: 44, fontSize: compact ? 10 : 13,
+        fill: 0x4a2c1c, stroke: 0xffd166, glow: 0xffd166,
+      }));
+    }
   } else {
     actions.push(new UIButton(`🗺️ ${t('common.map')}`, () => {
       closeOverlayForce();
@@ -6481,6 +6533,7 @@ export function getUiDebug() {
 export function getDebugState() {
   return {
     chapter: currentChapter,
+    duel: { dateKey: duelDateKey, targetScore: duelTargetScore },
     config: currentConfig
       ? {
           passLimit: currentConfig.passLimit,

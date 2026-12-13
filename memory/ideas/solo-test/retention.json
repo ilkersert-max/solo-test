@@ -1,0 +1,24 @@
+{
+  "natural_usage_frequency": "weekly",
+  "external_trigger": "Calendar rollover (deterministic daily scenario + streak at risk), delivered only via an opt-in evening local notification on native Android (src/game/notifications.ts; permission requested only from the explicit settings toggle, no-op on web). No real-world life-event trigger (meal/workout/payday analogue) exists.",
+  "habit_formation_score": 2.5,
+  "churn_risk_factors": [
+    "Finite content exhaustion: 84 chapters / 252 stars completable; engaged users can finish well before D30 and only the endless daily calendar remains (src/content/levels.ts).",
+    "Daily is one-and-done: first daily win pays the bonus (src/core/daily.ts); after a 2-5 minute solve there is no designed second occasion the same day except replaying chapters for stars or grinding missions.",
+    "Weakest loop = social/status (1/5): leaderboard is local-only self-competition (src/core/leaderboard.ts); the deterministic daily board is identical for everyone yet nobody can see anyone else's result in-app, and the share card is one-way broadcast with no challenge/deep-link back.",
+    "External trigger is fragile: notification is opt-in, native-only and permission-gated; web/PWA users and permission deniers get no reminder at all.",
+    "Streak death after freeze stock empties (max 3 freezes, +1 per 7-day streak, buy at 50 coins — src/core/daily.ts): losing a long streak is a classic guilt-quit moment.",
+    "Mission pace mismatch: weekly targets (8 wins, 60 captures, 2 perfect clears — src/core/missions.ts) may be unreachable for a casual 1-board/day player, so chests stay unclaimed and missions read as grind.",
+    "Difficulty wall risk in late seasons despite solver-verified pass limits (sparse boards had ~0% human-policy pass under old bands, src/content/levels.ts comment): hint quota exhaustion + Watch Solution can feel like defeat rather than learning.",
+    "Local-first data fragility: progress/streak/inventory live in localStorage; switching or clearing data loses them unless optional Google/Firebase sync is on — perceived loss at return moment causes churn.",
+    "Economy stinginess risk before any real rewarded SDK exists (src/game/ads.ts is a demo provider): joker/hint/freeze sinks (10-50 coins) vs earn rates (daily reward 10, missions 15-30) are untested against live play telemetry.",
+    "No iOS build yet (memory/ideas/solo-test-saka-sezonu/idea.md): TR/Android is primary so impact is bounded, but diaspora/iOS nostalgics are structurally excluded."
+  ],
+  "estimated_retention": {
+    "d1": 0.32,
+    "d7": 0.12,
+    "d30": 0.05
+  },
+  "churn_risk": "medium",
+  "retention_verdict": "moderate"
+}

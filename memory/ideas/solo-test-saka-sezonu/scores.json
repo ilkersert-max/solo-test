@@ -1,0 +1,138 @@
+{
+  "idea_slug": "solo-test-saka-sezonu",
+  "validated_at": "2026-12-13",
+  "market": "TR + global peg solitaire / casual puzzle",
+  "data_sources": [
+    "iTunes Search API (tr/us) — 2026-12-13",
+    "Sensor Tower public estimates via app-store-product-researcher scripts — 2026-12-13",
+    "App Store derecelendirme sayıları (lifetime) — iTunes Search API",
+    "Similarweb / AppBrain TR word-puzzle sıralamaları (bağlam için)"
+  ],
+  "limitations": [
+    "Apple RSS yorum feed'i çoğu uygulama için boş döndü; yorum temaları bu yüzden sınırlı kanıta dayanıyor.",
+    "Sensor Tower gelir/indirme değerleri kaba kovalardır (<5k, 5k-50k).",
+    "Google Play tarafı ayrıca ölçülmedi; karar iOS/App Store ağırlıklı."
+  ],
+  "competitors": [
+    {
+      "name": "Peg Jump",
+      "id": 286027047,
+      "country": "us",
+      "rating": 4.09,
+      "ratings": 511,
+      "downloads_est": "<5k/ay",
+      "revenue_est": "<$5k/ay",
+      "type": "direct",
+      "note": "Kategorinin en köklü uygulaması; 511 ömür boyu oy = nişin tavanı küçük."
+    },
+    {
+      "name": "Peg Solitaire by FT Apps",
+      "id": 321809587,
+      "country": "us",
+      "rating": 4.63,
+      "ratings": 224,
+      "downloads_est": "<5k/ay",
+      "revenue_est": "<$5k/ay",
+      "type": "direct",
+      "note": "Klasik, içerik sığ; sezon/kaos yok."
+    },
+    {
+      "name": "Peg Solitaire Ultra",
+      "id": 1437042801,
+      "country": "us",
+      "rating": 4.94,
+      "ratings": 16,
+      "type": "direct",
+      "note": "Parlak ama traction yok."
+    },
+    {
+      "name": "Solo Test - Nostalji",
+      "id": 1500958887,
+      "country": "tr",
+      "rating": 3.32,
+      "ratings": 41,
+      "type": "direct",
+      "note": "TR'de 'solo test' aramasının sahibi; düşük puan = kalite boşluğu, ama kitle de küçük."
+    },
+    {
+      "name": "Solo Test: Levels",
+      "id": 6822358917,
+      "country": "tr",
+      "rating": 5.0,
+      "ratings": 14,
+      "type": "direct",
+      "note": "2025-2026 girişi; hızlı klonlar var, giriş bariyeri düşük."
+    },
+    {
+      "name": "SoloTest: Brain Puzzle",
+      "id": 6744575006,
+      "country": "tr",
+      "rating": 3.6,
+      "ratings": 5,
+      "type": "direct",
+      "note": "Yeni giriş, zayıf puan."
+    },
+    {
+      "name": "Brain Test / Brain Puzzle serisi",
+      "id": 1486214495,
+      "country": "tr",
+      "rating": 4.72,
+      "ratings": 136536,
+      "type": "substitute",
+      "note": "Aynı 'zeka oyunu' aramasını paylaşan devler; peg solitaire değil ama dikkat bütçesini alıyor."
+    }
+  ],
+  "dimension_scores": {
+    "demand": 35,
+    "competition": 72,
+    "monetization": 28,
+    "distribution": 45,
+    "retention": 42,
+    "founder_market_fit": 62
+  },
+  "weights": {
+    "demand": 0.2,
+    "competition": 0.1,
+    "monetization": 0.2,
+    "distribution": 0.2,
+    "retention": 0.15,
+    "founder_market_fit": 0.15
+  },
+  "base_score": 44.4,
+  "floor_penalty": 1.0,
+  "missing_discount": 1.0,
+  "final_score": 44,
+  "verdict": "pivot",
+  "confidence": "medium",
+  "rat": {
+    "assumption": "TR'de 'solo test' arayan kitle, mevcut düşük kaliteli uygulamalardan memnuniyetsiz ve yeni bir uygulamayı indirip D7'de tutacak kadar talep var.",
+    "criticality": 5,
+    "uncertainty": 4,
+    "experiment": "Mevcut build ile TR soft launch: ASO 'solo test' + 2 hafta organik; 300+ kurulum, D1>=%25, D7>=%8, ödüllü reklam eCPM>=$1.5 hedefi. Bütçe <= $100 (mağaza hesabı hariç).",
+    "pass": "300+ organik kurulum, D1>=%25, D7>=%8",
+    "kill": "2 haftada <150 organik kurulum veya D1<%20 veya D7<%6"
+  },
+  "pivot_options": [
+    {
+      "name": "Nostalji mini-oyun koleksiyonu",
+      "change": "Tek oyun yerine 3-5 klasik TR zeka oyunu (solo test, dokuz taş, nim, amiral battı) tek uygulamada",
+      "why": "ASO yüzeyi ve LTV artar; niş tavanı aşılır",
+      "effort": "medium",
+      "projected_score": "58-65"
+    },
+    {
+      "name": "Reklamsız-premium konumlandırma",
+      "change": "Tek seferlik 'reklamsız' IAP (₺79.99) + ödüllü ipucu; saldırgan reklam yok",
+      "why": "Kelimelik/rakip şikayetlerindeki reklam yükü boşluğu; TR'de ödeme isteği sınırlı ama niş sadık kitle var",
+      "effort": "low",
+      "projected_score": "50-56"
+    },
+    {
+      "name": "Nostalji içerik motoru (TikTok/Reels)",
+      "change": "Ürün aynı; dağıtım 'çocukluğumuzun oyunu' nostalji videoları + diaspora hedeflemesi",
+      "why": "Organik viral potansiyeli en yüksek kanal; ürün değişikliği gerektirmez",
+      "effort": "low",
+      "projected_score": "52-60"
+    }
+  ]
+}
