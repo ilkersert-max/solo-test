@@ -82,6 +82,7 @@ export const enScene: Record<string, string> = {
   'scene.status.adJokerFree': '{icon} {name} can be used for free!',
   'scene.status.jokerReadyStatus': 'Joker ready!',
   'scene.status.adIncomplete': 'Ad not completed, no reward given.',
+  'scene.status.adRewardUsedOnce': 'Ad reward already used in this chapter.',
   'scene.status.undone': 'Undone.',
   'scene.status.redone': 'Redone.',
   'scene.status.soundOn': '🔊 Sound on.',

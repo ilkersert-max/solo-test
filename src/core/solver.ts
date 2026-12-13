@@ -112,9 +112,10 @@ function pegNeighbourCount(problem: Problem, mask: bigint, cell: number): number
  * Search for a sequence of jumps reducing the board to `targetPegs` pegs.
  * `maxNodes` bounds the work; exhausting it yields status `budget`.
  */
-export function solveToTarget(board: Board, targetPegs: number, maxNodes = 400_000): SolveResult {
+export function solveToTarget(board: Board, targetPegs: number, maxNodes = 400_000, deadlineMs?: number): SolveResult {
   const problem = buildProblem(board);
   const budget = Math.max(1, Math.floor(maxNodes));
+  const deadlineAt = deadlineMs ? Date.now() + deadlineMs : Infinity;
   const dead = new Set<bigint>();
   const path: SolverMove[] = [];
   let nodes = 0;
@@ -123,6 +124,7 @@ export function solveToTarget(board: Board, targetPegs: number, maxNodes = 400_0
   const dfs = (mask: bigint, pegs: number): boolean => {
     nodes++;
     if (nodes > budget) throw new BudgetExceeded();
+    if ((nodes & 2047) === 0 && Date.now() > deadlineAt) throw new BudgetExceeded();
     if (pegs < minPegsSeen) minPegsSeen = pegs;
     if (pegs <= targetPegs) return true;
     if (dead.has(mask)) return false;
@@ -212,43 +214,4 @@ export function verifySolution(board: Board, moves: SolverMove[]): boolean {
     if (!sim.makeMove({ from, jumpOver: jump, to })) return false;
   }
   return true;
-}
-
-/**
- * Legacy entry point: find a full solution to one peg, returned as board
- * `Move`s (tile references on a clone). Returns null when unsolvable or
- * when the node budget runs out.
- */
-export function solveBoard(board: Board, maxDepth = 50): Move[] | null {
-  void maxDepth;
-  const result = solveToTarget(board, 1, 600_000);
-  if (!result.moves) return null;
-  const sim = board.clone();
-  const moves: Move[] = [];
-  for (const step of result.moves) {
-    const from = sim.getTileAt(step.from.x, step.from.y);
-    const jumpOver = sim.getTileAt(step.jumpOver.x, step.jumpOver.y);
-    const to = sim.getTileAt(step.to.x, step.to.y);
-    if (!from || !jumpOver || !to || !sim.makeMove({ from, jumpOver, to })) return null;
-    moves.push({ from, jumpOver, to });
-  }
-  return moves;
-}
-
-export function canMakeMove(board: Board): boolean {
-  return board.getValidMoves().length > 0;
-}
-
-export function analyzeBoard(board: Board): {
-  solvable: boolean;
-  minMoves: number | null;
-  avgBranchingFactor: number;
-} {
-  const solution = solveBoard(board, 30);
-  const moves = board.getValidMoves();
-  return {
-    solvable: solution !== null,
-    minMoves: solution ? solution.length : null,
-    avgBranchingFactor: moves.length,
-  };
 }

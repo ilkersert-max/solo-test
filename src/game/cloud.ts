@@ -36,7 +36,6 @@ import {
   type User,
 } from 'firebase/auth';
 import {
-  addDoc,
   collection,
   doc,
   getDoc,
@@ -48,7 +47,6 @@ import {
   setDoc,
   type Firestore,
 } from 'firebase/firestore';
-import type { Position } from '../core/board';
 import { DATA_STORAGE_KEYS } from '../core/settings';
 import {
   buildSyncBlob,
@@ -62,17 +60,6 @@ export interface CloudUser {
   email?: string;
   name?: string;
   picture?: string;
-}
-
-export interface CloudScorePayload {
-  mode: 'chapter' | 'daily';
-  chapter: number | null;
-  date: string | null;
-  score: number;
-  moves: Array<{ from: Position; jumpOver: Position; to: Position }>;
-  jokerEvents: string[];
-  chaosSeen: boolean;
-  solutionWatched: boolean;
 }
 
 export class CloudError extends Error {
@@ -181,6 +168,7 @@ export function getCloudUser(): CloudUser | null {
 
 interface CloudMeta {
   baseSavedAt: number;
+  localSavedAt: number;
   lastSyncedAt: number;
 }
 
@@ -188,6 +176,7 @@ function getMeta(): CloudMeta {
   const raw = readJson<Partial<CloudMeta>>(META_KEY);
   return {
     baseSavedAt: typeof raw?.baseSavedAt === 'number' ? raw.baseSavedAt : 0,
+    localSavedAt: typeof raw?.localSavedAt === 'number' ? raw.localSavedAt : 0,
     lastSyncedAt: typeof raw?.lastSyncedAt === 'number' ? raw.lastSyncedAt : 0,
   };
 }
@@ -230,7 +219,7 @@ function stateRef(db: Firestore, uid: string) {
   return doc(db, 'users', uid, 'state', 'main');
 }
 
-function readLocalBlob(): SyncBlob {
+function readLocalBlob(savedAt?: number): SyncBlob {
   const storage: Record<string, string> = {};
   for (const key of DATA_STORAGE_KEYS) {
     if (SYNC_EXCLUDED_KEYS.has(key)) continue;
@@ -241,7 +230,10 @@ function readLocalBlob(): SyncBlob {
       // Ignore unavailable keys.
     }
   }
-  return buildSyncBlob(storage);
+  // The local stamp is persisted (meta.localSavedAt) and only advances when
+  // local data actually changes — never restamp "now" on read, or a pull
+  // would always judge the remote save as older and overwrite it.
+  return buildSyncBlob(storage, savedAt ?? getMeta().localSavedAt);
 }
 
 function applyBlob(blob: SyncBlob): void {
@@ -266,12 +258,14 @@ export async function pullCloudState(): Promise<'applied' | 'current' | 'signed-
     const snap = await getDoc(stateRef(db, user.uid));
     const remote = snap.exists() ? parseSyncBlob(snap.data()) : null;
     if (!remote) {
-      saveMeta({ baseSavedAt: 0, lastSyncedAt: getMeta().lastSyncedAt });
+      saveMeta({ ...getMeta(), baseSavedAt: 0 });
       return 'current';
     }
-    saveMeta({ baseSavedAt: remote.savedAt, lastSyncedAt: getMeta().lastSyncedAt });
-    if (shouldApplyRemote(readLocalBlob(), remote)) {
+    const apply = shouldApplyRemote(readLocalBlob(), remote);
+    saveMeta({ ...getMeta(), baseSavedAt: remote.savedAt });
+    if (apply) {
       applyBlob(remote);
+      saveMeta({ ...getMeta(), localSavedAt: remote.savedAt });
       return 'applied';
     }
     return 'current';
@@ -287,7 +281,9 @@ export async function pushCloudState(): Promise<boolean> {
     const user = auth.currentUser;
     if (!user) return false;
     const baseSavedAt = getMeta().baseSavedAt;
-    const blob = readLocalBlob();
+    const now = Date.now();
+    saveMeta({ ...getMeta(), localSavedAt: now });
+    const blob = readLocalBlob(now);
     const ref = stateRef(db, user.uid);
     const conflict = await runTransaction(db, async tx => {
       const snap = await tx.get(ref);
@@ -300,7 +296,7 @@ export async function pushCloudState(): Promise<boolean> {
       const pulled = await pullCloudState();
       return pulled !== 'applied';
     }
-    saveMeta({ baseSavedAt: blob.savedAt, lastSyncedAt: Date.now() });
+    saveMeta({ baseSavedAt: blob.savedAt, localSavedAt: blob.savedAt, lastSyncedAt: Date.now() });
     return true;
   } catch {
     return false;
@@ -316,6 +312,12 @@ export function scheduleCloudPush(): void {
     pushTimer = null;
     void pushCloudState();
   }, 1200);
+}
+
+/** Stamp a real local data change (level finish, purchase, claim) and sync. */
+export function markLocalDataChanged(): void {
+  saveMeta({ ...getMeta(), localSavedAt: Date.now() });
+  scheduleCloudPush();
 }
 
 let hooksInstalled = false;
@@ -407,36 +409,6 @@ export async function deleteCloudAccount(): Promise<void> {
 
   await deleteUser(user);
   signOutCloud();
-}
-
-export async function submitCloudScore(payload: CloudScorePayload): Promise<void> {
-  if (!isCloudConfigured()) return;
-  try {
-    const { auth, db } = ensureFirebase();
-    const user = auth.currentUser;
-    if (!user) return;
-    await addDoc(collection(db, 'users', user.uid, 'scores'), {
-      mode: payload.mode,
-      chapter: payload.chapter,
-      date: payload.date,
-      score: Math.floor(payload.score),
-      movesCount: payload.moves.length,
-      moves: payload.moves.map(m => [
-        m.from.x,
-        m.from.y,
-        m.jumpOver.x,
-        m.jumpOver.y,
-        m.to.x,
-        m.to.y,
-      ]),
-      jokerEvents: payload.jokerEvents,
-      chaosSeen: payload.chaosSeen,
-      solutionWatched: payload.solutionWatched,
-      createdAt: serverTimestamp(),
-    });
-  } catch {
-    // Best-effort: the local leaderboard remains the source of truth offline.
-  }
 }
 
 async function publishProfile(user: User): Promise<void> {

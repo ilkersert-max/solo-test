@@ -44,15 +44,6 @@ function cancelDialog(): void {
   options?.onCancel?.();
 }
 
-export function isNameDialogOpen(): boolean {
-  return active !== null;
-}
-
-export function closeNameDialog(): void {
-  active = null;
-  hideDialog();
-}
-
 export function openNameDialog(options: NameDialogOptions): void {
   const { dialog, form, title, hint, input, cancel, save } = elements();
   if (!dialog || !form || !input) return;

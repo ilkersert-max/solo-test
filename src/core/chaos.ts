@@ -81,11 +81,13 @@ function holesOf(board: Board) {
 /** Apply a board mutation only when it leaves a playable position. */
 function safeBoardChange(board: Board, change: () => void): boolean {
   const before = board.capture();
+  const beforeSerialized = board.serialize();
   change();
   if (board.getRemainingPegs() < 2 || board.getValidMoves().length === 0) {
     board.restore(before);
     return false;
   }
+  if (board.serialize() !== beforeSerialized) board.pushHistory();
   return true;
 }
 

@@ -82,6 +82,7 @@ export const trScene: Record<string, string> = {
   'scene.status.adJokerFree': '{icon} {name} bedava kullanılabilir!',
   'scene.status.jokerReadyStatus': 'Joker hazır!',
   'scene.status.adIncomplete': 'Reklam tamamlanmadı, ödül verilmedi.',
+  'scene.status.adRewardUsedOnce': 'Bu bölümde reklam ödülü zaten kullanıldı.',
   'scene.status.undone': 'Geri alındı.',
   'scene.status.redone': 'Yinelendi.',
   'scene.status.soundOn': '🔊 Ses açıldı.',

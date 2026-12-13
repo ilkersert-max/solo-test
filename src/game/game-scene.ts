@@ -37,7 +37,6 @@ import {
 } from '../core/missions';
 import { HINT_COIN_COST, HintStore, suggestMove } from '../core/hint';
 import { solveToTarget, type SolverMove } from '../core/solver';
-import { auditAllChapters, auditChapter } from '../core/level-audit';
 import {
   comboBonusForStreak,
   computeScore,
@@ -112,7 +111,7 @@ import {
   scheduleCloudPush,
   signInWithGoogle,
   signOutCloud,
-  submitCloudScore,
+  markLocalDataChanged,
 } from './cloud';
 import { getLocale, setLocale, t } from '../i18n';
 
@@ -245,6 +244,8 @@ let runMoveLog: Array<{ from: Position; jumpOver: Position; to: Position }> = []
 let runUndoneMoves: Array<{ from: Position; jumpOver: Position; to: Position }> = [];
 let runForceMoveUsed = false;
 let runSolutionTouched = false;
+let adRewardInFlight = false;
+let adRewardUsedThisLevel = false;
 let runCaptures = 0;
 let runComboBonus = 0;
 let comboStreak = 0;
@@ -1469,6 +1470,7 @@ function claimMission(def: MissionDef): void {
   economyStore.addCoins(reward);
   statsStore.bump('coinsEarned', reward);
   analyticsQueue.track('mission_claimed', { id: def.id, period: def.period, reward });
+  markLocalDataChanged();
   sfx.joker();
   refreshHud();
   renderOverlay();
@@ -1480,6 +1482,7 @@ function claimMissionChest(period: MissionPeriod): void {
   economyStore.addCoins(reward);
   statsStore.bump('coinsEarned', reward);
   analyticsQueue.track('mission_chest_claimed', { period, reward });
+  markLocalDataChanged();
   sfx.joker();
   refreshHud();
   renderOverlay();
@@ -1492,6 +1495,7 @@ function claimSeasonTier(tier: number): void {
   statsStore.bump('coinsEarned', reward.coins);
   if (reward.joker) economyStore.addJoker(reward.joker, 1);
   analyticsQueue.track('season_tier_claimed', { tier, coins: reward.coins, joker: reward.joker ?? null });
+  markLocalDataChanged();
   sfx.joker();
   syncInventoryToDeck();
   refreshHud();
@@ -1697,6 +1701,9 @@ function startLevel(chapter: number, options: { daily?: boolean; solution?: bool
   lastDeadEndVerdict = null;
   keyboardCursor = null;
   hideKeyboardCursor();
+  adRewardInFlight = false;
+  adRewardUsedThisLevel = false;
+  adButton.setEnabled(true);
   const value = clampChapter(chapter);
   dailyMode = Boolean(options.daily);
   currentChapter = value;
@@ -1826,10 +1833,17 @@ function startSolutionPlayback(fromScratch: boolean): void {
   pendingChaosWarned = false;
   pendingChaosOpening = false;
 
-  let result = fromScratch ? null : solveToTarget(board, currentConfig.passLimit, 1_000_000);
+  let result = fromScratch ? null : solveToTarget(board, currentConfig.passLimit, 1_000_000, 800);
+  if (result?.status === 'budget') {
+    // Out of search time: fail fast with the existing message instead of
+    // restarting and searching again (which would freeze the UI twice).
+    setStatus(t('scene.solution.unavailable'), 0xffaa66, 3200);
+    sfx.invalid();
+    return;
+  }
   if (!result || !result.moves) {
     startLevel(currentChapter, { daily: dailyMode, solution: true });
-    result = solveToTarget(board, currentConfig.passLimit, 1_000_000);
+    result = solveToTarget(board, currentConfig.passLimit, 1_000_000, 800);
   }
   if (!result.moves || result.moves.length === 0) {
     setStatus(t('scene.solution.unavailable'), 0xffaa66, 3200);
@@ -1907,7 +1921,7 @@ function scheduleDeadEndWarning(): void {
     if (solutionPlaying || solutionFinished || menuMode || currentOverlay !== 'none') return;
     let verdict = deadEndCache.get(snapshot);
     if (!verdict) {
-      const result = solveToTarget(board, currentConfig.passLimit, 120_000);
+      const result = solveToTarget(board, currentConfig.passLimit, 120_000, 120);
       verdict = result.status === 'solved' ? 'won' : result.status === 'unsolvable' ? 'lost' : 'unknown';
       if (deadEndCache.size > 300) deadEndCache.clear();
       deadEndCache.set(snapshot, verdict);
@@ -2597,19 +2611,7 @@ function recordScore(input: {
     moves: board.moveIndex,
     date: input.date,
   });
-  // Cloud leaderboard submission (no-op when signed out / unconfigured).
-  void submitCloudScore({
-    mode: input.mode,
-    chapter: input.chapter,
-    date: input.date || null,
-    score: input.score,
-    moves: [...runMoveLog],
-    jokerEvents: [...usedJokers, ...(runForceMoveUsed ? ['extra-move'] : [])],
-    chaosSeen:
-      currentConfig.chaosLevel > 0 || chaosSurvivedCount + chaosBlockedCount + chaosReversedCount > 0,
-    solutionWatched: runSolutionTouched,
-  });
-  scheduleCloudPush();
+  markLocalDataChanged();
 }
 
 function maybePromptName(): void {
@@ -3312,6 +3314,7 @@ function renderDailyOverlay(): void {
       }
       if (economyStore.spendCoins(STREAK_FREEZE_PRICE) && dailyStore.addFreezePurchase()) {
         analyticsQueue.track('streak_freeze_bought', { stock: dailyStore.freezes });
+        markLocalDataChanged();
         sfx.joker();
         renderOverlay();
       }
@@ -3430,6 +3433,7 @@ function buyJoker(type: Joker['type']): void {
   statsStore.bump('coinsSpent', price);
   statsStore.bump('shopPurchases');
   analyticsQueue.track('shop_purchase', { type, price });
+  markLocalDataChanged();
   jokerDeck.setAvailable(type, true);
   showToast(t('scene.toast.jokerAdded'), 0x7cf57c);
   refreshHud();
@@ -4449,6 +4453,8 @@ function restoreTilesFrom(snapshot: Map<string, 'peg' | 'hole'>): void {
     tile.isSelected = false;
   }
   selectedTile = null;
+  // History snapshots no longer match the rewound tiles; restart undo here.
+  board.rebaseHistory();
 }
 
 function cellCenter(position: { x: number; y: number }): { x: number; y: number } {
@@ -6128,23 +6134,37 @@ function activateJoker(joker: Joker, target?: Position, hole?: Position): boolea
 
 async function onWatchAdForJoker(): Promise<void> {
   if (isAnimating || levelTransitioning || currentOverlay !== 'none') return;
+  if (adRewardInFlight) return;
+  if (adRewardUsedThisLevel) {
+    setStatus(t('scene.status.adRewardUsedOnce'), 0xffaa66);
+    sfx.invalid();
+    return;
+  }
+  adRewardInFlight = true;
+  adButton.setEnabled(false);
   setStatus(t('scene.status.adLoading'));
-  const ok = await adProvider.showRewarded('joker');
-  if (ok) {
-    statsStore.bump('adsWatched');
-    analyticsQueue.track('ad_reward', {});
-    const joker = jokerDeck.rewardOne();
-    if (joker) {
-      freeJokers.add(joker.type);
-      usedJokers.delete(joker.type);
-      setStatus(t('scene.status.adJokerFree', { icon: joker.icon, name: joker.name }), 0x7cf57c);
+  try {
+    const ok = await adProvider.showRewarded('joker');
+    if (ok) {
+      adRewardUsedThisLevel = true;
+      statsStore.bump('adsWatched');
+      analyticsQueue.track('ad_reward', {});
+      const joker = jokerDeck.rewardOne();
+      if (joker) {
+        freeJokers.add(joker.type);
+        usedJokers.delete(joker.type);
+        setStatus(t('scene.status.adJokerFree', { icon: joker.icon, name: joker.name }), 0x7cf57c);
+      } else {
+        setStatus(t('scene.status.jokerReadyStatus'), 0x7cf57c);
+      }
+      refreshHud();
+      if (joker) highlightJokerButton(joker.type, 'gain');
     } else {
-      setStatus(t('scene.status.jokerReadyStatus'), 0x7cf57c);
+      setStatus(t('scene.status.adIncomplete'), 0xffaa66);
+      adButton.setEnabled(true);
     }
-    refreshHud();
-    if (joker) highlightJokerButton(joker.type, 'gain');
-  } else {
-    setStatus(t('scene.status.adIncomplete'), 0xffaa66);
+  } finally {
+    adRewardInFlight = false;
   }
 }
 
@@ -6290,16 +6310,6 @@ export function setAdProvider(provider: AdProvider): void {
 export function resizeGame(width: number, height: number): void {
   app.renderer.resize(width, height);
   applyLayout(true);
-}
-
-/** Solver + human-policy fairness audit for all chapters (QA/debug tooling). */
-export function getLevelAudit(trialsPerChapter = 12): ReturnType<typeof auditAllChapters> {
-  return auditAllChapters(trialsPerChapter);
-}
-
-/** Fairness audit for a single chapter (QA/debug tooling). */
-export function getChapterAudit(chapter: number, trials = 12): ReturnType<typeof auditChapter> {
-  return auditChapter(chapter, trials);
 }
 
 /** Expose HUD button geometry for automated layout checks. */

@@ -92,10 +92,6 @@ export function setVisualTheme(theme: BoardThemeId): void {
   activeTheme = theme;
 }
 
-export function getVisualTheme(): BoardThemeId {
-  return activeTheme;
-}
-
 function palette(): ThemePalette {
   return THEME_PALETTES[activeTheme];
 }

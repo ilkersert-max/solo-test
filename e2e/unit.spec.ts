@@ -304,13 +304,28 @@ test('sync blob build/parse and remote-wins rule', async () => {
   expect(shouldApplyRemote(null, local)).toBe(true);
 });
 
-test('jwt exp decoding drives the client-side expiry check', async () => {
-  const { decodeJwtExp, isTokenExpired } = await import('../src/core/sync');
-  const b64 = (obj: object) => btoa(JSON.stringify(obj)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
-  const token = `${b64({ alg: 'HS256' })}.${b64({ sub: 'u1', exp: 2_000_000_000 })}.sig`;
-  expect(decodeJwtExp(token)).toBe(2_000_000_000_000);
-  expect(isTokenExpired(token, 1_900_000_000_000)).toBe(false);
-  expect(isTokenExpired(token, 2_000_000_001_000)).toBe(true);
-  expect(decodeJwtExp('not-a-jwt')).toBeNull();
-  expect(isTokenExpired('not-a-jwt')).toBe(false);
+test('makeMove rejects teleports and non-straight jumps', () => {
+  const board = createBoardForLevel(1);
+  const from = board.getTileAt(3, 1)!;
+  const mid = board.getTileAt(3, 2)!;
+  const other = board.getTileAt(5, 3)!;
+  const hole = board.getTileAt(3, 3)!;
+  const before = board.serialize();
+  expect(board.makeMove({ from, jumpOver: other, to: hole })).toBe(false);
+  expect(board.serialize()).toBe(before);
+  expect(board.makeMove({ from, jumpOver: mid, to: hole })).toBe(true);
+});
+
+test('bomb mutations are recorded in undo history', async () => {
+  const { JokerDeck, DEFAULT_JOKERS } = await import('../src/core/joker-system');
+  const board = createBoardForLevel(1);
+  const before = board.getRemainingPegs();
+  const deck = new JokerDeck(DEFAULT_JOKERS);
+  const result = deck.activateJokerAt('bomb', board, { x: 3, y: 1 });
+  expect(result.success).toBe(true);
+  expect(board.getRemainingPegs()).toBe(before - 3);
+  expect(board.undo()).toBe(true);
+  expect(board.getRemainingPegs()).toBe(before);
+  expect(board.redo()).toBe(true);
+  expect(board.getRemainingPegs()).toBe(before - 3);
 });

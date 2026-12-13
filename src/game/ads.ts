@@ -1,6 +1,7 @@
 /**
  * Ad Provider - abstract, network-agnostic
  * Swap this implementation for any ad network (AdMob, Unity Ads, etc.)
+ * Policy: rewarded ads only — no interstitials (see docs/PLAYSTORE.md).
  */
 
 export interface AdProvider {
@@ -8,8 +9,6 @@ export interface AdProvider {
   init(): Promise<void>;
   /** Show a rewarded ad. Returns true if reward should be granted. */
   showRewarded(reason: string): Promise<boolean>;
-  /** Show an interstitial ad at a natural break. */
-  showInterstitial(): Promise<void>;
 }
 
 /**
@@ -27,27 +26,5 @@ export class DemoAdProvider implements AdProvider {
     console.log(`[ads] rewarded requested: ${reason}`);
     await new Promise(resolve => setTimeout(resolve, 1200));
     return true;
-  }
-
-  async showInterstitial(): Promise<void> {
-    console.log('[ads] interstitial requested');
-    await new Promise(resolve => setTimeout(resolve, 600));
-  }
-}
-
-/** No-op provider for offline / no-ad builds. */
-export class NoopAdProvider implements AdProvider {
-  readonly name = 'none';
-
-  async init(): Promise<void> {
-    return;
-  }
-
-  async showRewarded(): Promise<boolean> {
-    return false;
-  }
-
-  async showInterstitial(): Promise<void> {
-    return;
   }
 }

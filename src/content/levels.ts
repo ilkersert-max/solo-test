@@ -63,14 +63,6 @@ export const SEASONS: Record<string, SeasonInfo> = {
 };
 
 /**
- * Season slogan translation keys by season key (e.g. SEASON_SLOGANS.s1 ===
- * 'season.s1.slogan'). Resolve with t(SEASON_SLOGANS[key]) or getSeasonSlogan(key).
- */
-export const SEASON_SLOGANS: Record<string, string> = Object.fromEntries(
-  Object.values(SEASONS).map(s => [s.key, s.sloganKey])
-);
-
-/**
  * Localized season text. `key` is normally a season key ('s1'...'s7'); a raw
  * translation key (e.g. 'season.s1.name') is also accepted and passed to t().
  */
@@ -107,12 +99,6 @@ export function clampChapter(chapter: number): number {
 export function getSeasonKey(chapter: number): string {
   return `s${Math.ceil(clampChapter(chapter) / 12)}`;
 }
-
-// 84 levels: [seasonKey, globalChapter]
-export const LEVEL_PROGRESSION: Array<[string, number]> = Array.from(
-  { length: TOTAL_CHAPTERS },
-  (_, i) => [getSeasonKey(i + 1), i + 1] as [string, number]
-);
 
 export function getSeasonForChapter(chapter: number): SeasonInfo {
   const key = getSeasonKey(chapter);
@@ -295,6 +281,7 @@ function buildBoard(width: number, height: number, cells: Position[], pegCells: 
   const board = new Board(width, height, [{ type: 'hole', count: width * height }]);
   const cellKeys = new Set(cells.map(cell => `${cell.x},${cell.y}`));
   board.tiles = board.tiles.filter(tile => cellKeys.has(`${tile.position.x},${tile.position.y}`));
+  board.rebuildTileIndex();
   board.tiles.forEach(tile => {
     tile.type = 'hole';
     tile.isSelected = false;
@@ -464,13 +451,6 @@ export function createDailyClassicBoard(
   return buildBoard(width, height, cells, mirrored);
 }
 
-export function getDifficultyForChapter(chapter: number) {
-  const base = chapter / 12;
-  return {
-    pegReduction: Math.max(1, Math.floor(base * 2)),
-    jokerFrequency: Math.min(1, 0.1 + base * 0.15),
-  };
-}
 
 export function startNewGame(chapter = 1): {
   board: Board;

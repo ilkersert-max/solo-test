@@ -364,6 +364,13 @@ export class DailyStore {
       const frozenDays = Array.isArray(parsed.frozenDays)
         ? parsed.frozenDays.filter((d): d is string => typeof d === 'string')
         : [];
+      // Prune history/frozen days older than ~800 days so the sync blob
+      // stays bounded over years of play (the streak walk caps at 3660).
+      const cutoff = localDateKey(new Date(Date.now() - 800 * 86_400_000));
+      for (const key of Object.keys(history)) {
+        if (key < cutoff) delete history[key];
+      }
+      const prunedFrozen = frozenDays.filter(d => d >= cutoff);
       return {
         version: 1,
         lastPlayed: typeof parsed.lastPlayed === 'string' ? parsed.lastPlayed : null,
@@ -373,7 +380,7 @@ export class DailyStore {
         history,
         rewards: parsed.rewards && typeof parsed.rewards === 'object' ? parsed.rewards : {},
         freezes: Math.max(0, Math.min(STREAK_FREEZE_MAX, Math.floor(Number(parsed.freezes) || 0))),
-        frozenDays,
+        frozenDays: prunedFrozen,
         lastSeen: typeof parsed.lastSeen === 'string' ? parsed.lastSeen : null,
         lastComeback: typeof parsed.lastComeback === 'string' ? parsed.lastComeback : null,
       };

@@ -41,13 +41,6 @@ export class Tile {
     this.position = { x, y };
   }
 
-  public getCenter(offset: number): { px: number; py: number } {
-    return {
-      px: this.position.x * offset,
-      py: this.position.y * offset,
-    };
-  }
-
   public snapshot(): TileSnapshot {
     return {
       type: this.type,
@@ -73,6 +66,7 @@ export class Board {
   public selectedTile: Tile | null = null;
   public moveHistory: TileSnapshot[][] = [];
   public moveIndex = 0;
+  private tileIndex = new Map<string, Tile>();
 
   constructor(width: number, height: number, tileTypes: Array<{ type: TileType; count: number }>) {
     this.width = width;
@@ -94,6 +88,7 @@ export class Board {
     const firstPeg = this.tiles.find(t => t.type === 'peg');
     if (firstPeg) this.selectedTile = firstPeg;
 
+    this.rebuildTileIndex();
     this.moveHistory = [this.snapshotTiles()];
     this.moveIndex = 0;
   }
@@ -125,6 +120,21 @@ export class Board {
     this.moveIndex = 0;
   }
 
+  /** Record the current state in undo history (after direct tile mutations). */
+  public pushHistory(): void {
+    this.moveHistory = this.moveHistory.slice(0, this.moveIndex + 1);
+    this.moveHistory.push(this.snapshotTiles());
+    this.moveIndex = this.moveHistory.length - 1;
+  }
+
+  /** Rebuild the position index (call after replacing board.tiles wholesale). */
+  public rebuildTileIndex(): void {
+    this.tileIndex.clear();
+    for (const tile of this.tiles) {
+      this.tileIndex.set(`${tile.position.x}:${tile.position.y}`, tile);
+    }
+  }
+
   /** Build a board from a serialized string "peg:0:0|hole:1:0|..." */
   public static fromSerialized(str: string, width: number, height: number): Board {
     const board = new Board(width, height, []);
@@ -134,6 +144,7 @@ export class Board {
       return new Tile(type, Number(xStr), Number(yStr));
     });
     board.selectedTile = board.tiles.find(t => t.type === 'peg') || null;
+    board.rebuildTileIndex();
     board.moveHistory = [board.snapshotTiles()];
     board.moveIndex = 0;
     return board;
@@ -148,7 +159,11 @@ export class Board {
   }
 
   public getTileAt(x: number, y: number): Tile | null {
-    return this.tiles.find(t => t.position.x === x && t.position.y === y) || null;
+    return (
+      this.tileIndex.get(`${x}:${y}`) ??
+      this.tiles.find(t => t.position.x === x && t.position.y === y) ??
+      null
+    );
   }
 
   public getValidMoves(): Move[] {
@@ -179,6 +194,19 @@ export class Board {
 
   public makeMove(move: Move): boolean {
     if (move.from.type !== 'peg' || move.jumpOver.type !== 'peg' || move.to.type !== 'hole') {
+      return false;
+    }
+    // Geometry: three distinct tiles in a straight orthogonal line of length 2.
+    if (move.from === move.jumpOver || move.jumpOver === move.to || move.from === move.to) {
+      return false;
+    }
+    const dx = move.jumpOver.position.x - move.from.position.x;
+    const dy = move.jumpOver.position.y - move.from.position.y;
+    if (Math.abs(dx) + Math.abs(dy) !== 1) return false;
+    if (
+      move.to.position.x !== move.from.position.x + 2 * dx ||
+      move.to.position.y !== move.from.position.y + 2 * dy
+    ) {
       return false;
     }
 
@@ -228,22 +256,5 @@ export class Board {
 
   public getRemainingPegs(): number {
     return this.tiles.filter(t => t.type === 'peg').length;
-  }
-
-  public isSolvable(): boolean {
-    const pegs = this.getRemainingPegs();
-    return pegs <= 1 || this.getValidMoves().length > 0;
-  }
-
-  public reset(): void {
-    const maxPegs = Math.floor(this.tiles.length * 0.7);
-    this.tiles.forEach((tile, i) => {
-      tile.type = i < maxPegs ? 'peg' : 'hole';
-      tile.isSelected = false;
-      tile.isRemovable = false;
-    });
-    this.selectedTile = this.tiles.find(t => t.type === 'peg') || null;
-    this.moveHistory = [this.snapshotTiles()];
-    this.moveIndex = 0;
   }
 }

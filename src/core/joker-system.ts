@@ -99,10 +99,6 @@ export class JokerDeck {
     );
   }
 
-  getAvailable(): Joker[] {
-    return this.jokers.filter(j => !j.activated);
-  }
-
   getAll(): Joker[] {
     return this.jokers;
   }
@@ -111,14 +107,10 @@ export class JokerDeck {
     return this.jokers.find(j => j.type === type && !j.activated);
   }
 
-  activateJoker(type: JokerType, board: Board): JokerResult {
-    return this.activateJokerAt(type, board);
-  }
-
   /**
    * Targeted activation: `target` is the peg the player picked (and `hole`
-   * the destination for magnet/portal). Without a target, targeted jokers
-   * fall back to their legacy automatic behaviour.
+   * the destination for magnet/portal). Targeted jokers fail cleanly
+   * without their required targets.
    */
   activateJokerAt(type: JokerType, board: Board, target?: Position, hole?: Position): JokerResult {
     const joker = this.getByType(type);
@@ -128,13 +120,16 @@ export class JokerDeck {
 
     switch (type) {
       case 'rocket':
-        result = target ? this.applyRocketAt(board, target) : this.applyRocket(board);
+        result = target ? this.applyRocketAt(board, target) : { success: false, message: t('jokerMsg.needPeg') };
         break;
       case 'bomb':
-        result = target ? this.applyBombAt(board, target) : this.applyBomb(board);
+        result = target ? this.applyBombAt(board, target) : { success: false, message: t('jokerMsg.needPeg') };
         break;
       case 'magnet':
-        result = target && hole ? this.applyMagnetAt(board, target, hole) : this.applyMagnet(board);
+        result =
+          target && hole
+            ? this.applyMagnetAt(board, target, hole)
+            : { success: false, message: t('jokerMsg.needHole') };
         break;
       case 'shield':
         result = { success: true, message: t('jokerMsg.shieldActive') };
@@ -146,13 +141,16 @@ export class JokerDeck {
         result = { success: true, message: t('jokerMsg.extraMove') };
         break;
       case 'sweep':
-        result = target ? this.applySweepAt(board, target) : this.applySweep(board);
+        result = target ? this.applySweepAt(board, target) : { success: false, message: t('jokerMsg.needPeg') };
         break;
       case 'combo':
-        result = target ? this.applyComboAt(board, target) : this.applyCombo(board);
+        result = target ? this.applyComboAt(board, target) : { success: false, message: t('jokerMsg.needPeg') };
         break;
       case 'portal':
-        result = target && hole ? this.applyPortalAt(board, target, hole) : this.applyPortal(board);
+        result =
+          target && hole
+            ? this.applyPortalAt(board, target, hole)
+            : { success: false, message: t('jokerMsg.needHole') };
         break;
       default:
         result = { success: false, message: t('jokerMsg.unknown') };
@@ -198,6 +196,7 @@ export class JokerDeck {
     }
     const removeCount = Math.min(3, bestLine.length);
     for (let i = 0; i < removeCount; i++) bestLine[i].type = 'hole';
+    board.pushHistory();
     return { success: true, message: t('jokerMsg.rocketSuccessCount', { count: removeCount }) };
   }
 
@@ -210,6 +209,7 @@ export class JokerDeck {
       .sort((a, b) => a.dist - b.dist || a.index - b.index);
     const removeCount = Math.min(3, pegs.length);
     for (let i = 0; i < removeCount; i++) pegs[i].tile.type = 'hole';
+    board.pushHistory();
     return { success: true, message: t('jokerMsg.bombSuccess', { count: removeCount }) };
   }
 
@@ -228,6 +228,7 @@ export class JokerDeck {
       others[0].tile.type = 'hole';
       removeCount = 2;
     }
+    board.pushHistory();
     return { success: true, message: t('jokerMsg.sweepSuccess', { count: removeCount }) };
   }
 
@@ -268,81 +269,12 @@ export class JokerDeck {
     hole.type = 'peg';
     if (board.getRemainingPegs() > 1 && board.getValidMoves().length > 0) {
       // Record the teleport in undo history like a move would.
-      board.moveHistory = board.moveHistory.slice(0, board.moveIndex + 1);
-      board.moveHistory.push(board.capture());
-      board.moveIndex = board.moveHistory.length - 1;
+      board.pushHistory();
       return { success: true, message: t('jokerMsg.portalSuccess') };
     }
     hole.type = 'hole';
     peg.type = 'peg';
     return { success: false, message: t('jokerMsg.portalUnsafe') };
-  }
-
-  private applyRocket(board: Board): JokerResult {
-    const moves = board.getValidMoves();
-    if (moves.length === 0) return { success: false, message: t('jokerMsg.noMoves') };
-    board.makeMove(moves[0]);
-    return { success: true, message: t('jokerMsg.rocketSuccess') };
-  }
-
-  private applyBomb(board: Board): JokerResult {
-    const pegs = board.tiles.filter(t => t.type === 'peg');
-    if (pegs.length === 0) return { success: false, message: t('jokerMsg.noPegs') };
-    const removeCount = Math.min(3, pegs.length);
-    for (let i = 0; i < removeCount; i++) pegs[i].type = 'hole';
-    return { success: true, message: t('jokerMsg.bombSuccess', { count: removeCount }) };
-  }
-
-  private applyMagnet(board: Board): JokerResult {
-    const peg = board.tiles.find(t => t.type === 'peg');
-    const hole = board.tiles.find(t => t.type === 'hole');
-    if (!peg || !hole) return { success: false, message: t('jokerMsg.magnetFail') };
-    peg.type = 'hole';
-    hole.type = 'peg';
-    return { success: true, message: t('jokerMsg.magnetSuccess') };
-  }
-
-  private applySweep(board: Board): JokerResult {
-    const pegs = board.tiles.filter(t => t.type === 'peg');
-    if (pegs.length === 0) return { success: false, message: t('jokerMsg.noPegs') };
-    const removeCount = Math.min(2, Math.max(0, pegs.length - 1));
-    for (let i = 0; i < removeCount; i++) {
-      pegs[pegs.length - 1 - i].type = 'hole';
-    }
-    return { success: true, message: t('jokerMsg.sweepSuccess', { count: removeCount }) };
-  }
-
-  private applyCombo(board: Board): JokerResult {
-    let made = 0;
-    for (let i = 0; i < 2; i++) {
-      const moves = board.getValidMoves();
-      if (moves.length === 0) break;
-      board.makeMove(moves[i % moves.length]);
-      made++;
-    }
-    if (made === 0) return { success: false, message: t('jokerMsg.noMoves') };
-    return { success: true, message: t('jokerMsg.comboSuccess', { count: made }) };
-  }
-
-  private applyPortal(board: Board): JokerResult {
-    const pegs = board.tiles.filter(t => t.type === 'peg');
-    const holes = board.tiles.filter(t => t.type === 'hole');
-    if (pegs.length <= 1 || holes.length === 0) {
-      return { success: false, message: t('jokerMsg.portalNoWhere') };
-    }
-    for (let attempt = 0; attempt < 12; attempt++) {
-      const peg = pegs[Math.floor(Math.random() * pegs.length)];
-      const hole = holes[Math.floor(Math.random() * holes.length)];
-      const from = peg.type;
-      peg.type = 'hole';
-      hole.type = 'peg';
-      if (board.getRemainingPegs() > 1 && board.getValidMoves().length > 0) {
-        return { success: true, message: t('jokerMsg.portalSuccess') };
-      }
-      hole.type = 'hole';
-      peg.type = from;
-    }
-    return { success: false, message: t('jokerMsg.portalFail') };
   }
 
   /** Make a joker usable or spent for the current level. */
@@ -368,9 +300,6 @@ export class JokerDeck {
     return joker;
   }
 
-  resetLevel(): void {
-    this.jokers.forEach(j => (j.activated = false));
-  }
 }
 
 export const DEFAULT_JOKERS: Joker[] = [
