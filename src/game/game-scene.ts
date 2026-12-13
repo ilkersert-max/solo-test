@@ -489,6 +489,37 @@ export async function initGame(container: HTMLElement): Promise<void> {
 
   app.ticker.add(onTick);
 
+  // Pixi measures canvas texts once with whatever font is available and
+  // caches the metrics by text+style — Orbitron/Roboto arrive asynchronously
+  // from Google Fonts, so fallback-font measurements would keep slicing
+  // glyphs after the real font lands. style.update() bumps the style tick,
+  // which busts both the measurement cache and the texture cache without
+  // changing any visual property. Kick the loads explicitly; 'loadingdone'
+  // also covers fonts triggered later by DOM CSS.
+  const bumpTextTextures = (): void => {
+    if (!app) return;
+    const bump = (root: PIXI.Container): void => {
+      for (const child of root.children) {
+        if (child instanceof PIXI.Text) child.style.update();
+        bump(child as PIXI.Container);
+      }
+    };
+    bump(app.stage);
+    renderOverlay();
+  };
+  if (typeof document.fonts?.load === 'function') {
+    document.fonts.addEventListener('loadingdone', bumpTextTextures);
+    void Promise.allSettled([
+      document.fonts.load('400 16px Orbitron'),
+      document.fonts.load('700 16px Orbitron'),
+      document.fonts.load('italic 700 16px Orbitron'),
+      document.fonts.load('300 12px Roboto'),
+      document.fonts.load('400 12px Roboto'),
+      document.fonts.load('700 12px Roboto'),
+      document.fonts.load('italic 400 12px Roboto'),
+    ]).then(bumpTextTextures);
+  }
+
   // Lay out from the renderer's resize event, not window resize: with
   // resizeTo the plugin applies the new size on the next animation frame, so
   // a window listener still reads the old app.screen. Also re-sync the

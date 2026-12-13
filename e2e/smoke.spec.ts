@@ -116,6 +116,58 @@ test('phone portrait HUD texts do not overlap the icon row', async ({ page }) =>
   expect(u.hudTexts.info.width).toBeGreaterThan(100);
 });
 
+test('delayed webfont does not clip HUD text tails', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  // Orbitron must arrive well after the first Pixi measurements: with the
+  // fallback font's metrics cached, HUD tails used to stay sliced
+  // ("Bölüm: 29/8", "Taş: 29 · Hedef") even after the real font loaded.
+  await page.route('**fonts.googleapis.com**', async r => {
+    await new Promise(f => setTimeout(f, 3000));
+    await r.continue();
+  });
+  await page.route('**fonts.gstatic.com**', async r => {
+    await new Promise(f => setTimeout(f, 3000));
+    await r.continue();
+  });
+  await seedSave(page, { chapter: 29, unlocked: 84, coins: 429 });
+  await loadGame(page);
+  const orbitronReady = await page
+    .waitForFunction(
+      () => [...document.fonts].some(f => f.family.includes('Orbitron') && f.weight === '700' && f.status === 'loaded'),
+      undefined,
+      { timeout: 25_000 }
+    )
+    .then(() => true)
+    .catch(() => false);
+  test.skip(!orbitronReady, 'Google Fonts unreachable in this environment');
+  await page.waitForTimeout(1500); // let the font-ready re-measure settle
+  expect(await clickOverlay(page, 'OYNA')).toBe(true);
+  await waitCountdownDone(page);
+  await page.waitForTimeout(500);
+  // Ground truth is painted pixels, not bounds: count gold pixels in the
+  // chapter-line tail (x>=88). Clipped rendering leaves ~23; full ~92.
+  const shot = await page.screenshot();
+  const tailGold = await page.evaluate(async b64 => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${b64}`;
+    await img.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = img.width;
+    canvas.height = img.height;
+    const ctx = canvas.getContext('2d')!;
+    ctx.drawImage(img, 0, 0);
+    const data = ctx.getImageData(88, 0, 52, 20).data;
+    let n = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i] > 180 && data[i + 1] > 130 && data[i + 2] < 180) n++;
+    }
+    return n;
+  }, shot.toString('base64'));
+  expect(tailGold).toBeGreaterThan(50);
+  expect((await ui(page)).hudTexts.chapter.width).toBeGreaterThan(95);
+});
+
 test('duel link opens that date daily board with the target score', async ({ page }) => {
   await loadGame(page, '/?duel=2026-12-11&s=4321', 'daily');
   const d0 = await dbg(page);
