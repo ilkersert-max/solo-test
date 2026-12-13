@@ -946,7 +946,7 @@ function layoutUI(): void {
     jokerContainer.position.set(w - safeInsets.right - 186, safeInsets.top + 112);
   }
 
-  const adWidth = compact ? 92 : 158;
+  const adWidth = compact ? (w >= 360 ? 92 : 48) : 158;
   const adHeight = compact ? 32 : 34;
   adButton.setSize(adWidth, adHeight);
   adButton.setLabel(compact ? '🎬' : t('scene.hud.adButtonWide'));
@@ -1035,7 +1035,7 @@ function rebuildJokerUI(): void {
       stroke: usable ? 0x5574b8 : 0x6b5a7a,
       textColor: usable ? 0xf4f7ff : 0xa79db8,
     });
-    button.position.set(compact ? index * (app.screen.width >= 360 ? 42 : 38) : 0, compact ? 0 : index * 32);
+    button.position.set(compact ? index * (app.screen.width >= 372 ? 42 : 38) : 0, compact ? 0 : index * 32);
     jokerContainer.addChild(button);
   });
 }
