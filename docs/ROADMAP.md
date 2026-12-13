@@ -88,6 +88,7 @@ Bu faz sonunda: `npm run typecheck` + `npm run test:e2e` yeşil, yeni release AA
 
 ## 7. Faz 5 — Monetizasyon ve içerik kararları (P3, telemetri şart)
 
+0. **FCM push (karar verildi — üretim sonrası, Console-only, $0):** Günlük hatırlatma yerel bildirimle zaten kapsanıyor. İlk kapsam: sezon/duyuru topic mesajları (Firebase Console composer, backend yok). Düello hedefli push istemci→istemci gönderilemez (HTTP v1 sunucu anahtarı ister); düello kaydı + Cloud Function gerekir → Blaze kararı sonraya bırakıldı. Token'lar Veri Güvenliği'nde cihaz kimliği olarak beyan edilir, hesap silmede temizlenir. Bkz. `fcm-push-notifications` skill'i.
 1. **Rewarded reklam (yalnızca isteğe bağlı ödül):** `google-mobile-ads-get-started` + `-rewarded` kurulur, sonra `google-mobile-ads-validate` checklist'i (üretim ID'leri, UMP/gizlilik mesajı, preloading). Zorlamalı interstitial/banner yok. `app-ads.txt` eklenir. Veri Güvenliği + gizlilik politikası güncellenir.
 2. **IAP kararı verilirse:** `founder-pricing` → `founder-offer` → `founder-cfo` koşulur; RevenueCat play-billing skill'leri yalnızca seçilen alt kümeyle kurulur. Karar yoksa SDK eklenmez.
 3. **Yeni sezon/bölüm önceliği:** AGENTS kuralı gereği önce ilgili iş skill'i (trend/rakip) koşulur, kısa rapor `memory/` altına yazılır.
