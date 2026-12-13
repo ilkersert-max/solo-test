@@ -118,7 +118,6 @@ import { getLocale, setLocale, t } from '../i18n';
 const MOVE_DURATION = 240;
 const MAX_TILE = 64;
 const MIN_TILE = 24;
-const MIN_TOUCH_TARGET = 44;
 const DRAG_THRESHOLD = 8;
 
 interface SafeInsets {
@@ -886,7 +885,7 @@ function layoutUI(): void {
   const h = app.screen.height;
   const barHeight = short ? 64 : compact ? 122 : 96;
   const iconSize = compact ? 34 : 40;
-  const iconGap = compact ? 4 : 6;
+  const iconGap = compact ? (app.screen.width >= 360 ? 8 : 4) : 6;
   const iconWidth = iconSize * 8 + iconGap * 7;
   const iconsRight = w - safeInsets.right - 12;
   const iconsX = iconsRight - iconWidth;
@@ -1036,7 +1035,7 @@ function rebuildJokerUI(): void {
       stroke: usable ? 0x5574b8 : 0x6b5a7a,
       textColor: usable ? 0xf4f7ff : 0xa79db8,
     });
-    button.position.set(compact ? index * 38 : 0, compact ? 0 : index * 32);
+    button.position.set(compact ? index * (app.screen.width >= 360 ? 42 : 38) : 0, compact ? 0 : index * 32);
     jokerContainer.addChild(button);
   });
 }
@@ -1407,7 +1406,7 @@ function hudTextMaxWidth(): number {
     return Math.max(120, app.screen.width - safeInsets.right - safeInsets.left - 24);
   }
   const iconSize = compact ? 34 : 40;
-  const iconGap = compact ? 4 : 6;
+  const iconGap = compact ? (app.screen.width >= 360 ? 8 : 4) : 6;
   const iconWidth = iconSize * 8 + iconGap * 7;
   return Math.max(
     88,

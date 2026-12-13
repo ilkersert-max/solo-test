@@ -38,6 +38,9 @@ const DEFAULTS: ResolvedButtonOptions = {
   glow: 0x6ea8ff,
 };
 
+/** Minimum touch target (CSS px ≈ dp), expanded invisibly around small visuals. */
+const MIN_TOUCH_TARGET = 48;
+
 export class UIButton extends PIXI.Container {
   public readonly background: PIXI.Graphics;
   public readonly labelText: PIXI.Text;
@@ -66,6 +69,7 @@ export class UIButton extends PIXI.Container {
     });
     this.labelText.anchor.set(0.5);
     this.addChild(this.background, this.labelText);
+    this.syncBackgroundPivot();
 
     this.eventMode = 'static';
     this.cursor = 'pointer';
@@ -131,8 +135,17 @@ export class UIButton extends PIXI.Container {
   setSize(width: number, height: number): void {
     this.widthValue = width;
     this.heightValue = height;
+    this.syncBackgroundPivot();
     this.applyHitArea();
     this.redraw();
+  }
+
+  /** Center the background on the button so press scaling shrinks in place. */
+  private syncBackgroundPivot(): void {
+    const cx = this.widthValue / 2;
+    const cy = this.heightValue / 2;
+    this.background.pivot.set(cx, cy);
+    this.background.position.set(cx, cy);
   }
 
   setFontSize(size: number): void {
@@ -141,8 +154,8 @@ export class UIButton extends PIXI.Container {
 
   /** Keep small visual buttons comfortable on touch screens without changing their look. */
   private applyHitArea(): void {
-    const hitWidth = Math.max(this.widthValue, 44);
-    const hitHeight = Math.max(this.heightValue, 44);
+    const hitWidth = Math.max(this.widthValue, MIN_TOUCH_TARGET);
+    const hitHeight = Math.max(this.heightValue, MIN_TOUCH_TARGET);
     this.hitArea = new PIXI.Rectangle(
       (this.widthValue - hitWidth) / 2,
       (this.heightValue - hitHeight) / 2,
@@ -152,6 +165,9 @@ export class UIButton extends PIXI.Container {
   }
 
   private redraw(): void {
+    const pressScale = this.enabled && this.pressed ? 0.96 : 1;
+    this.background.scale.set(pressScale);
+    this.labelText.scale.set(pressScale);
     let fill = this.enabled ? this.options.fill : 0x23293a;
     let stroke = this.enabled ? this.options.stroke : 0x42495d;
     const textColor = this.enabled ? this.options.textColor : 0x8d93a8;
